@@ -1,0 +1,73 @@
+/**
+ * OMR laboratoriyasi — haqiqiy backend bilan ishlaydi (mock emas): /api/lab/omr/*.
+ * Barcha soʻrovlarga `X-Lab-Password` sarlavhasi qoʻshiladi.
+ */
+
+const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "/api";
+
+export type OmrRect = { x: number; y: number; w: number; h: number }; // 0..1, rasm oʻlchamiga nisbatan
+
+export type OmrItem = {
+  problem: string;
+  problem_conf: number;
+  answer: string | null;
+  answer_conf: number;
+  answer_char_confs: number[];
+  circle: OmrRect;
+  box: OmrRect | null;
+};
+
+export type OmrResult = {
+  read_id: string;
+  elapsed_ms: number;
+  width: number;
+  height: number;
+  items: OmrItem[];
+  orphan_boxes: { answer: string; conf: number; box: OmrRect }[];
+};
+
+export type OmrSamplesResult = {
+  saved_chars: number;
+  saved_fields: number;
+  skipped: { index: number; field?: string; reason: string }[];
+};
+
+export class LabError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string, password: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("X-Lab-Password", password);
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/lab/omr${path}`, { ...init, headers });
+  } catch {
+    throw new LabError("network", 0);
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new LabError(typeof data?.detail === "string" ? data.detail : `HTTP ${res.status}`, res.status);
+  }
+  return (await res.json()) as T;
+}
+
+export const labOmr = {
+  ping: (password: string) => call<{ ok: true; max_bytes: number }>("/ping", password),
+  read: (password: string, image: Blob) => {
+    const form = new FormData();
+    form.append("image", image, "page.jpg");
+    return call<OmrResult>("/read", password, { method: "POST", body: form });
+  },
+  saveSamples: (password: string, readId: string, items: { index: number; answer: string }[]) =>
+    call<OmrSamplesResult>("/samples", password, { method: "POST", body: JSON.stringify({ read_id: readId, items }) }),
+};
+
+/** Javoblarni solishtirish uchun: boʻshliqlar va turli minus belgilarini bir xillashtirish */
+export const normAnswer = (s: string) => s.replace(/\s+/g, "").replace(/[−–—]/g, "-");

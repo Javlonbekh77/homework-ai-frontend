@@ -5,6 +5,11 @@ import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 
 export default defineConfig({
+  server: {
+    // Dev: /api -> lokal backend (telefondan cloudflared tunnel orqali bitta HTTPS manzil yetadi)
+    proxy: { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true } },
+    allowedHosts: [".trycloudflare.com"],
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

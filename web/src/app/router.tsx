@@ -66,6 +66,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <RootRedirect /> },
       { path: "design", element: L(() => import("@/features/design/DesignPage")) },
+      // Sinov laboratoriyasi: menyuda yoʻq, parol bilan kiriladi (backend: /api/lab/omr)
+      { path: "lab/omr", element: L(() => import("@/features/lab/omr/OmrLabPage")) },
       { path: "welcome", element: L(() => import("@/features/auth/WelcomePage")) },
       { path: "login", element: L(() => import("@/features/auth/LoginPage")) },
       { path: "role", element: L(() => import("@/features/auth/RolePage")) },
