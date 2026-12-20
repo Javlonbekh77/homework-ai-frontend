@@ -150,6 +150,14 @@ try:
 except ImportError as exc:  # pragma: no cover
     logging.warning("OMR lab router o'chirilgan: %s", exc)
 
+# Jonli test tekshiruvi (/api/omr/test): xuddi shunday, alohida router
+try:
+    from app.api.omr_live import router as omr_live_router
+
+    app.include_router(omr_live_router, prefix="/api")
+except ImportError as exc:  # pragma: no cover
+    logging.warning("Jonli test tekshiruvi o'chirilgan: %s", exc)
+
 
 @app.post("/api/bot/webhook")
 async def telegram_bot_webhook(request: Request):

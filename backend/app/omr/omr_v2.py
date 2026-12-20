@@ -94,7 +94,13 @@ def find_page(img):
     return cv2.warpPerspective(img, M, (w, h)), M
 
 
-def prepare(img):
+def prepare(img, cell_px=None, max_side=None):
+    """cell_px: ishchi rasmda bitta katak necha px bo'lsin (standart C). Global C o'zgartirilmaydi,
+    shuning uchun bir vaqtda kelgan so'rovlar bir-biriga xalaqit bermaydi.
+    max_side: ishchi rasmning eng uzun tomoni chegarasi (tezlik uchun). Chegaraga yetsa, katak
+    cell_px dan kichikroq bo'ladi; haqiqiy ishchi katak = cell * s (qaytgan s bilan).
+    """
+    cell_px = cell_px or C
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     cell, ang = grid_fft(gray)
     if cell is None:
@@ -104,7 +110,10 @@ def prepare(img):
         h, w = gray.shape
         R = cv2.getRotationMatrix2D((w / 2, h / 2), ang, 1.0)
         img = cv2.warpAffine(img, R, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    s = C / cell
+    s = cell_px / cell
+    if max_side and max(img.shape[:2]) * s > max_side:
+        s = max_side / max(img.shape[:2])
+    work_cell = cell * s
     img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     # yorug'likni tekislash
@@ -120,17 +129,19 @@ def prepare(img):
     masks = []
     for frac in (0.35, 0.5, 0.65):
         t = float(np.clip(lo + (hi - lo) * frac, 110, 205))
-        masks.append(_clean((norm < t).astype(np.uint8) * 255, img))
+        masks.append(_clean((norm < t).astype(np.uint8) * 255, img, work_cell))
     return img, masks, cell, R, s
 
 
-def _clean(ink, img):
+def _clean(ink, img, cell_px=None):
+    cell_px = cell_px or C
     # qizil chegara chizig'ini rangidan topib olib tashlash
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     red = cv2.inRange(hsv, (0, 50, 60), (12, 255, 255)) | cv2.inRange(hsv, (160, 50, 60), (180, 255, 255))
     ink[cv2.dilate(red, np.ones((3, 3), np.uint8)) > 0] = 0
     # qolgan uzun to'g'ri chiziqlar (katak, chegara)
-    for k in [(int(C * 4), 1), (1, int(C * 4))]:
+    L = int(round(cell_px * 4))
+    for k in [(L, 1), (1, L)]:
         ink = cv2.subtract(ink, cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, k)))
     ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     # qizil chiziq kesib o'tgan joylardagi kichik uzilishlarni ulash
