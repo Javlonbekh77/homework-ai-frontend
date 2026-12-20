@@ -45,13 +45,13 @@ export class LabError extends Error {
   }
 }
 
-async function request(path: string, password: string, init: RequestInit = {}): Promise<Response> {
+async function request(path: string, password: string, init: RequestInit = {}, prefix = "/lab/omr"): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("X-Lab-Password", password);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   let res: Response;
   try {
-    res = await fetch(`${BASE}/lab/omr${path}`, { ...init, headers });
+    res = await fetch(`${BASE}${prefix}${path}`, { ...init, headers, signal: init.signal });
   } catch {
     throw new LabError("network", 0);
   }
@@ -68,7 +68,33 @@ async function call<T>(path: string, password: string, init: RequestInit = {}): 
   return (await (await request(path, password, init)).json()) as T;
 }
 
+/** Jonli test tekshiruvi: bitta kadrning qatori (ramkalar 0..1, [x0, y0, x1, y1], asl kadr boʻyicha) */
+export type LiveRow = {
+  index: number;
+  number_read: number | null;
+  number_conf: number;
+  letter: "a" | "b" | "c" | "d";
+  letter_conf: number;
+  letter_box: [number, number, number, number];
+  row_box: [number, number, number, number];
+};
+
+export type LiveFrame = {
+  page_found: boolean;
+  quality: { blur: boolean; dark: boolean; too_far: boolean };
+  rows: LiveRow[];
+  ms: number;
+};
+
 export const labOmr = {
+  /** /api/omr/test/read-frame — bitta kamera kadri */
+  readFrame: async (password: string, frame: Blob, expectedCount?: number, signal?: AbortSignal) => {
+    const form = new FormData();
+    form.append("frame", frame, "frame.jpg");
+    if (expectedCount) form.append("expected_count", String(expectedCount));
+    const res = await request("/read-frame", password, { method: "POST", body: form, signal }, "/omr/test");
+    return (await res.json()) as LiveFrame;
+  },
   ping: (password: string) => call<{ ok: true; max_bytes: number }>("/ping", password),
   read: (password: string, image: Blob) => {
     const form = new FormData();

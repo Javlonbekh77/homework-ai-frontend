@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FlaskConical, KeyRound, LogOut, Plus, Save, ScanLine } from "lucide-react";
 import { Logo } from "@/design/Logo";
 import { Uchqun } from "@/design/Uchqun";
@@ -13,6 +13,8 @@ import { cn } from "@/design/ui/cn";
 import { LabError, labOmr, type OmrLabel, type OmrRealPage } from "@/data/api/labOmr";
 import { t } from "@/i18n";
 import { CameraCapture } from "./CameraCapture";
+import { LiveTest } from "./LiveTest";
+import { Segmented } from "@/design/ui/Tabs";
 import { overlap, PageChooser } from "./PageChooser";
 import { useLab, type LabRead } from "./labStore";
 import { ResultOverlay, ResultTable } from "./ResultView";
@@ -115,6 +117,11 @@ export default function OmrLabPage() {
   const [failed, setFailed] = useState<{ blob: Blob; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [choose, setChoose] = useState<{ candidates: OmrRealPage[]; nextPage: number; labels: OmrLabel[] } | null>(null);
+  const [mode, setMode] = useState<"test" | "homework">("test");
+  const unauthorized = useCallback(() => {
+    setPassword(null);
+    toast.error(u.wrongPassword);
+  }, [setPassword]);
 
   useEffect(() => {
     document.title = `${u.title} — SmartCheck`;
@@ -223,7 +230,7 @@ export default function OmrLabPage() {
           <Logo to="/lab/omr" responsive />
           <Badge tone="violet" icon={<FlaskConical className="size-3.5" />}>{u.badge}</Badge>
           <div className="ml-auto flex items-center gap-2">
-            {active && (
+            {active && mode === "homework" && (
               <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setActive(null)}>
                 <span className="hidden sm:inline">{u.newPhoto}</span>
               </Button>
@@ -236,11 +243,22 @@ export default function OmrLabPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-5 p-4 pb-16 md:p-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold md:text-3xl">{u.title}</h1>
-          <p className="mt-1 text-sm text-muted">{u.subtitle}</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-bold md:text-3xl">{mode === "test" ? u.live.title : u.title}</h1>
+            <p className="mt-1 text-sm text-muted">{mode === "test" ? u.live.subtitle : u.subtitle}</p>
+          </div>
+          <Segmented
+            label={u.title}
+            value={mode}
+            onChange={setMode}
+            options={[{ value: "test", label: u.modeTest }, { value: "homework", label: u.modeHomework }]}
+          />
         </div>
 
+        {mode === "test" ? (
+          <LiveTest password={password} onUnauthorized={unauthorized} />
+        ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* chap: kamera yoki natija */}
           <div className="space-y-5">
@@ -347,6 +365,7 @@ export default function OmrLabPage() {
             </Card>
           </aside>
         </div>
+        )}
       </main>
       <PageChooser
         open={choose !== null}
