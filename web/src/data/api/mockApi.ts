@@ -139,6 +139,21 @@ function levelOf(xp: number) {
   return { level: idx.id, progress: next ? (xp - idx.xp) / (next.xp - idx.xp) : 1, next: next?.xp ?? idx.xp };
 }
 
+/** Savoldagi "a/b + c/d" ni doskada qadamma-qadam koʻrsatadi */
+function fractionBoard(text: string): string[] | undefined {
+  const m = text.match(/(\d+)\s*\/\s*(\d+)\s*([+−-])\s*(\d+)\s*\/\s*(\d+)/);
+  const g = (a: number, b: number): number => (b ? g(b, a % b) : a);
+  if (!m) return /kasr|qoʻsh/i.test(text) ? ["\\frac{1}{2} + \\frac{1}{3}", "= \\frac{3}{6} + \\frac{2}{6}", "= \\frac{5}{6}"] : undefined;
+  const [a, b, op, c, d] = [Number(m[1]), Number(m[2]), m[3] === "+" ? "+" : "-", Number(m[4]), Number(m[5])];
+  const l = (b * d) / g(b, d);
+  const x = a * (l / b), y = c * (l / d);
+  const n = op === "+" ? x + y : x - y;
+  const k = g(Math.abs(n), l) || 1;
+  const steps = [`\\frac{${a}}{${b}} ${op} \\frac{${c}}{${d}}`, `= \\frac{${x}}{${l}} ${op} \\frac{${y}}{${l}}`, `= \\frac{${n}}{${l}}`];
+  if (k > 1) steps.push(`= \\frac{${n / k}}{${l / k}}`);
+  return steps;
+}
+
 export const mockApi: Api = {
   async signIn(_method, role) {
     return delay({ id: role === "teacher" ? teacher.id : role === "student" ? madina.id : parentUser.id, full_name: role === "teacher" ? teacher.full_name : role === "student" ? madina.full_name : parentUser.full_name, role }, 600, 900);
@@ -418,7 +433,7 @@ export const mockApi: Api = {
       state.sessions.unshift(s);
     }
     s.messages.push({ id: `u-${Date.now()}`, sender: "user", text });
-    const reply = { id: `a-${Date.now()}`, sender: "ai" as const, text: tutorReplies[(s.messages.length / 2) % tutorReplies.length | 0], board: /kasr|qoʻsh/i.test(text) ? ["\\frac{1}{2} + \\frac{1}{3}", "= \\frac{3}{6} + \\frac{2}{6}", "= \\frac{5}{6}"] : undefined };
+    const reply = { id: `a-${Date.now()}`, sender: "ai" as const, text: tutorReplies[(s.messages.length / 2) % tutorReplies.length | 0], board: fractionBoard(text) };
     s.messages.push(reply);
     s.updated_at = new Date().toISOString();
     return delay({ session_id: s.id, reply }, 900, 1500);

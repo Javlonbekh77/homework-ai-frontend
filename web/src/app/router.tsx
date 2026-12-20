@@ -5,7 +5,7 @@ import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { t } from "@/i18n";
 import type { Role } from "@/data/types";
 import { useUi } from "./store";
-import { StudentLayout, TeacherLayout } from "./layout/RoleLayouts";
+import { ParentLayout, StudentLayout, TeacherLayout } from "./layout/RoleLayouts";
 
 /** Sahifalar lazy-load qilinadi */
 function L(load: () => Promise<{ default: ComponentType }>) {
@@ -96,7 +96,17 @@ export const router = createBrowserRouter([
           { path: "results/:id", element: L(() => import("@/features/student/result/ResultPage")) },
           { path: "practice", element: L(() => import("@/features/student/practice/PracticePage")) },
           { path: "profile", element: L(() => import("@/features/student/profile/StudentProfilePage")) },
+          { path: "tutor", element: L(() => import("@/features/student/tutor/TutorPage")) },
           { path: "notifications", element: <RoleNotifications role="student" /> },
+          { path: "*", element: <NotFound /> },
+        ],
+      },
+      {
+        path: "parent",
+        element: <ParentLayout />,
+        children: [
+          { index: true, element: L(() => import("@/features/parent/ParentPage")) },
+          { path: "notifications", element: <RoleNotifications role="parent" /> },
           { path: "*", element: <NotFound /> },
         ],
       },
