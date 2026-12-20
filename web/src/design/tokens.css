@@ -1,0 +1,94 @@
+/* SmartCheck design tokens. Komponentlar faqat shu oʻzgaruvchilardan foydalanadi. */
+:root {
+  color-scheme: light;
+  --bg: #fff8ee;
+  --surface: #fffdf9;
+  --surface-2: #fbeedc;
+  --surface-3: #f6e3cb;
+  --border: #eedcc6;
+  --border-strong: #e2c8a8;
+  --text: #2a1c13;
+  --text-muted: #7a6150;
+
+  --primary: #f2600c;          /* olov: bezak, ikonka, faol holat */
+  --primary-fill: #c64a0b;     /* tugma foni (oq matn bilan AA) */
+  --primary-ink: #b8430a;      /* fonda primary matn */
+  --primary-soft: #ffe4cf;
+  --on-primary: #ffffff;
+
+  --ember: #d93b26;
+  --ember-ink: #c93a26;
+  --ember-soft: #fde1da;
+  --gold: #f5a524;
+  --gold-ink: #8a5200;
+  --gold-soft: #fff0cf;
+  --success: #2f9a68;
+  --success-ink: #1e7a50;
+  --success-soft: #dcf3e7;
+  --info: #2e7f86;
+  --info-ink: #2a7378;
+  --info-soft: #dbeff0;
+  --violet: #7b5cc4;
+  --violet-soft: #ece5fa;
+
+  --fire-gradient: linear-gradient(135deg, #ff8a3d 0%, #e2462a 100%);
+  --cta-gradient: linear-gradient(135deg, #cc4e0b 0%, #b8361e 100%);
+
+  --shadow-sm: 0 1px 2px rgba(120, 60, 20, 0.06);
+  --shadow: 0 2px 6px rgba(120, 60, 20, 0.05), 0 8px 24px rgba(120, 60, 20, 0.08);
+  --shadow-lg: 0 4px 12px rgba(120, 60, 20, 0.06), 0 24px 48px rgba(120, 60, 20, 0.12);
+  --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+
+  --chalk-bg: #1f2a26;
+  --chalk: #f3efe4;
+  --notebook-line: #b9d3e8;
+  --notebook-paper: #fffefa;
+  --notebook-ink: #1f3a8a;
+
+  --radius-card: 20px;
+  --radius-btn: 14px;
+  --sidebar-w: 264px;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #17110d;
+  --surface: #221913;
+  --surface-2: #2c211a;
+  --surface-3: #352820;
+  --border: #3a2c22;
+  --border-strong: #4c3a2d;
+  --text: #f8ebdd;
+  --text-muted: #bda38d;
+
+  --primary: #ff7a2e;
+  --primary-fill: #ff7a2e;
+  --primary-ink: #ff8a4c;
+  --primary-soft: #3d2616;
+  --on-primary: #1a120d;
+
+  --ember: #ff6a52;
+  --ember-ink: #ff6a52;
+  --ember-soft: #43201a;
+  --gold: #ffc04d;
+  --gold-ink: #ffc04d;
+  --gold-soft: #3d2e14;
+  --success: #4cc48c;
+  --success-ink: #4cc48c;
+  --success-soft: #173326;
+  --info: #5bb8c0;
+  --info-ink: #5bb8c0;
+  --info-soft: #17302f;
+  --violet: #a68bf0;
+  --violet-soft: #2c2440;
+
+  --cta-gradient: linear-gradient(135deg, #ff8a3d 0%, #ff6a3d 100%);
+
+  /* tungi rejimda soya oʻrniga yengil chegara va ichki yorugʻlik */
+  --shadow-sm: 0 0 0 1px rgba(255, 220, 190, 0.03);
+  --shadow: 0 0 0 1px rgba(255, 220, 190, 0.04);
+  --shadow-lg: 0 0 0 1px rgba(255, 220, 190, 0.06), 0 24px 48px rgba(0, 0, 0, 0.35);
+  --inner-glow: inset 0 1px 0 rgba(255, 230, 200, 0.06);
+
+  --notebook-paper: #f4efe4;
+}
