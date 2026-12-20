@@ -20,7 +20,7 @@ export function DemoSwitch({ compact }: { compact?: boolean }) {
   };
   return (
     <Menu
-      label={t.demo.switchRole}
+      label={compact ? `${t.demo.label}: ${t.demo.switchRole}` : `${t.demo.label}: ${t.demo[role]} — ${t.demo.switchRole}`}
       header={t.demo.switchRole}
       trigger={
         <button

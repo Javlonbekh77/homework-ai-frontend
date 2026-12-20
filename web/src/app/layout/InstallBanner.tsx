@@ -64,8 +64,16 @@ export function InstallBanner() {
   return (
     <AnimatePresence>
       {show && (
-        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-4 overflow-hidden">
-          <div className="card flex items-start gap-3 p-4">
+        <motion.div
+          role="region"
+          aria-label={t.install.title}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 24 }}
+          className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-md md:bottom-6 md:left-auto md:right-6 md:mx-0"
+        >
+          {/* Suzuvchi karta: kontentni surmaydi (CLS yoʻq) */}
+          <div className="card flex items-start gap-3 p-4 shadow-soft-lg">
             <Uchqun size={44} animate={false} />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{ios ? t.install.iosTitle : t.install.title}</p>

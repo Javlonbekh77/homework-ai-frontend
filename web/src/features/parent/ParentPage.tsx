@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { CalendarClock, Crown, MessageSquare, Plus, Send, TrendingDown, TrendingUp } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
+import { ScoreArea } from "@/design/charts/LazyCharts";
 import { api } from "@/data/api";
 import { Card } from "@/design/ui/Card";
 import { Avatar } from "@/design/ui/Avatar";
@@ -26,7 +26,6 @@ import { Countdown } from "@/features/student/shared";
 import { t } from "@/i18n";
 
 const p = t.parent;
-const tooltipStyle = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 13 };
 
 export default function ParentPage() {
   const qc = useQueryClient();
@@ -99,21 +98,7 @@ export default function ParentPage() {
           <Card className="p-5">
             <SectionTitle title={p.chart} />
             <div className="h-48" role="img" aria-label={c.grade_history.map((g) => g.score).join(", ")}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={c.grade_history} margin={{ left: -24, right: 8, top: 8 }}>
-                  <defs>
-                    <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.3} />
-                      <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="week" tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[2, 5]} ticks={[2, 3, 4, 5]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <RTooltip contentStyle={tooltipStyle} formatter={(v) => [fmtScore(Number(v)), t.common.score]} />
-                  <Area type="monotone" dataKey="score" stroke="var(--primary)" strokeWidth={2.5} fill="url(#pg)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              <ScoreArea data={c.grade_history} id="pg" label={t.common.score} format={fmtScore} />
             </div>
           </Card>
           <Card className="space-y-4 p-5">

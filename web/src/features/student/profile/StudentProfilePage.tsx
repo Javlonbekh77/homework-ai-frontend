@@ -51,7 +51,7 @@ export default function StudentProfilePage() {
   return (
     <Page className="mx-auto max-w-3xl space-y-5">
       <Card className="relative overflow-hidden p-5 md:p-6">
-        <div aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-primary/15 blur-3xl" />
+        <div aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-primary/15 glow" />
         <div className="relative flex flex-wrap items-center gap-4">
           <Avatar name={me.full_name} color={me.avatar_color} size={72} />
           <div className="min-w-0 flex-1">

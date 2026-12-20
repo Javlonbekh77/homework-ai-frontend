@@ -34,12 +34,13 @@ export function CountUp({
     return () => controls.stop();
   }, [inView, to, duration, reduce]);
 
-  const shown = format
-    ? format(val)
-    : val.toLocaleString("uz-UZ", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/,/g, " ");
+  const fmt = (n: number) =>
+    format ? format(n) : n.toLocaleString("uz-UZ", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/,/g, " ");
+  // Yakuniy qiymat kengligi oldindan band qilinadi: sanash paytida matn qatorga koʻchmaydi (CLS yoʻq)
   return (
-    <span ref={ref} className={className ? `tnum ${className}` : "tnum"}>
-      {shown}
+    <span ref={ref} className={`relative inline-block tnum ${className ?? ""}`}>
+      <span className="invisible" aria-hidden>{fmt(to)}</span>
+      <span className="absolute inset-0 text-right">{fmt(val)}</span>
     </span>
   );
 }

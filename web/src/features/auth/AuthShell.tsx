@@ -7,8 +7,8 @@ import { ThemeToggle } from "@/app/ThemeToggle";
 export function AuthShell({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
     <div className="relative min-h-dvh overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-primary/10 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-40 size-[480px] rounded-full bg-gold/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-primary/10 glow" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-40 size-[480px] rounded-full bg-gold/10 glow" />
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 md:px-8">
         <Logo to="/welcome" />
         <div className="flex items-center gap-1.5">

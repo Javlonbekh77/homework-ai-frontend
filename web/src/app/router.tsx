@@ -4,6 +4,15 @@ import { SkeletonPage } from "@/design/ui/Skeleton";
 import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { t } from "@/i18n";
 import type { Role } from "@/data/types";
+import { api } from "@/data/api";
+import { qk } from "@/data/hooks";
+import { queryClient } from "./queryClient";
+
+/** Sahifa kodi yuklanayotganda maʼlumotni ham parallel soʻray boshlaymiz (LCP tezroq) */
+const prefetch = (key: readonly unknown[], fn: () => Promise<unknown>) => () => {
+  void queryClient.prefetchQuery({ queryKey: key, queryFn: fn });
+  return null;
+};
 import { useUi } from "./store";
 import { ParentLayout, StudentLayout, TeacherLayout } from "./layout/RoleLayouts";
 
@@ -11,7 +20,7 @@ import { ParentLayout, StudentLayout, TeacherLayout } from "./layout/RoleLayouts
 function L(load: () => Promise<{ default: ComponentType }>) {
   const C = lazy(load);
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl p-6"><SkeletonPage /></div>}>
+    <Suspense fallback={<SkeletonPage />}>
       <C />
     </Suspense>
   );
@@ -71,7 +80,7 @@ export const router = createBrowserRouter([
         path: "teacher",
         element: <TeacherLayout />,
         children: [
-          { index: true, element: L(() => import("@/features/teacher/dashboard/DashboardPage")) },
+          { index: true, loader: prefetch(qk.dashboard, api.getTeacherDashboard), element: L(() => import("@/features/teacher/dashboard/DashboardPage")) },
           { path: "classes", element: L(() => import("@/features/teacher/classes/ClassesPage")) },
           { path: "classes/:id", element: L(() => import("@/features/teacher/classes/ClassPage")) },
           { path: "students/:id", element: L(() => import("@/features/teacher/student/StudentProfilePage")) },
@@ -88,7 +97,7 @@ export const router = createBrowserRouter([
         path: "student",
         element: <StudentLayout />,
         children: [
-          { index: true, element: L(() => import("@/features/student/home/StudentHomePage")) },
+          { index: true, loader: prefetch(qk.studentHome, api.getStudentHome), element: L(() => import("@/features/student/home/StudentHomePage")) },
           { path: "tasks", element: L(() => import("@/features/student/tasks/TasksPage")) },
           { path: "tasks/:id", element: L(() => import("@/features/student/tasks/TaskDetailPage")) },
           { path: "submit", element: L(() => import("@/features/student/submit/SubmitPage")) },
@@ -105,7 +114,7 @@ export const router = createBrowserRouter([
         path: "parent",
         element: <ParentLayout />,
         children: [
-          { index: true, element: L(() => import("@/features/parent/ParentPage")) },
+          { index: true, loader: prefetch(["parentChildren"], api.getParentChildren), element: L(() => import("@/features/parent/ParentPage")) },
           { path: "notifications", element: <RoleNotifications role="parent" /> },
           { path: "*", element: <NotFound /> },
         ],

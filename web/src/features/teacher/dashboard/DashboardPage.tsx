@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { ArrowRight, ArrowUpRight, ClipboardCheck, FilePlus2, Inbox, NotebookPen, Printer, Repeat2, TrendingUp, UsersRound, CheckCheck, FileCheck2 } from "lucide-react";
-import { Bar, BarChart, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip as RTooltip } from "recharts";
+import { TopicBars } from "@/design/charts/LazyCharts";
 import { useDashboard } from "@/data/hooks";
 import { Card } from "@/design/ui/Card";
 import { Button } from "@/design/ui/Button";
@@ -157,24 +157,13 @@ export default function DashboardPage() {
             title={d.hardest.title}
             subtitle={d.hardest.subtitle}
             action={
-              <Button size="sm" variant="soft" icon={<Repeat2 className="size-4" />} onClick={() => nav(`/teacher/assign?topic=${data.hardest_topics[0].topic_id}`)}>
+              <Button size="sm" variant="soft" aria-label={d.hardest.cta} icon={<Repeat2 className="size-4" />} onClick={() => nav(`/teacher/assign?topic=${data.hardest_topics[0].topic_id}`)}>
                 <span className="hidden sm:inline">{d.hardest.cta}</span>
               </Button>
             }
           />
           <div className="h-[230px] flex-1" role="img" aria-label={data.hardest_topics.map((h) => `${h.topic} ${h.mastery}%`).join(", ")}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.hardest_topics} layout="vertical" margin={{ left: 0, right: 36, top: 4, bottom: 4 }} barCategoryGap={10}>
-                <XAxis type="number" domain={[0, 100]} hide />
-                <YAxis type="category" dataKey="topic" width={104} axisLine={false} tickLine={false} tick={{ fill: "var(--text)", fontSize: 13, fontWeight: 500 }} />
-                <RTooltip cursor={{ fill: "var(--surface-2)" }} contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)" }} formatter={(v) => [`${String(v)}%`, ""]} separator="" />
-                <Bar dataKey="mastery" radius={[8, 8, 8, 8]} label={{ position: "right", fill: "var(--text-muted)", fontSize: 12, formatter: (v: unknown) => `${String(v)}%` }} animationDuration={900}>
-                  {data.hardest_topics.map((h) => (
-                    <Cell key={h.topic_id} fill={h.mastery < 55 ? "var(--ember)" : h.mastery < 65 ? "var(--gold)" : "var(--info)"} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <TopicBars data={data.hardest_topics.map((h) => ({ id: h.topic_id, label: h.topic, value: h.mastery }))} />
           </div>
         </Card>
       </div>

@@ -20,9 +20,12 @@ import { buildQuestion, questions, templateCount } from "../mock/questions";
 import { activity, gradebook, homeworks, jobs, makeProblems, notifications, payments, reviewQueue, submissionsFor } from "../mock/records";
 import { badges, leaderboard, LEVELS, parentData, practiceBank, tutorReplies, tutorSessions, weekActivity } from "../mock/student";
 
+/** Kechikish koeffitsienti: VITE_MOCK_LATENCY=0 — darhol, 1 — odatiy (standart), 2 — sekin tarmoq */
+const LATENCY = Number(import.meta.env.VITE_MOCK_LATENCY ?? 1) || 0;
+
 /** 300–800 ms kechikish: yuklanish (skeleton) holatlari koʻrinsin */
 function delay<T>(value: T, min = 300, max = 800): Promise<T> {
-  const ms = min + Math.random() * (max - min);
+  const ms = (min + Math.random() * (max - min)) * LATENCY;
   return new Promise((res) => setTimeout(() => res(structuredClone(value)), ms));
 }
 

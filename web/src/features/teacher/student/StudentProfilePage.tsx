@@ -108,7 +108,7 @@ export default function StudentProfilePage() {
           </Card>
 
           <Card className="relative overflow-hidden p-5">
-            <div aria-hidden className="absolute -right-8 -top-8 size-32 rounded-full bg-primary/10 blur-2xl" />
+            <div aria-hidden className="absolute -right-8 -top-8 size-32 rounded-full bg-primary/10 glow" />
             <SectionTitle title={<span className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />{s.summaryTitle}</span>} subtitle={s.summaryBy} />
             <p className="relative text-[15px] leading-relaxed">{data.ai_summary}</p>
           </Card>

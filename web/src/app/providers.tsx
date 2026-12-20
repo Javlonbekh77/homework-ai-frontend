@@ -1,15 +1,12 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { TooltipProvider } from "@/design/ui/Tooltip";
 import { Toaster } from "@/design/ui/Toast";
+import { UpdatePrompt } from "./UpdatePrompt";
 import { applyTheme, useUi } from "./store";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false },
-  },
-});
+import { queryClient } from "./queryClient";
 
 function ThemeSync() {
   const theme = useUi((s) => s.theme);
@@ -34,6 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <ThemeSync />
           {children}
           <Toaster />
+          <UpdatePrompt />
         </TooltipProvider>
       </MotionConfig>
     </QueryClientProvider>

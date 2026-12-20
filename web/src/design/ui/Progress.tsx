@@ -70,7 +70,7 @@ export function ProgressRing({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}
-      aria-label={label}
+      aria-label={label ?? `${Math.round(v * 100)}%`}
     >
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
         {tone === "fire" && (

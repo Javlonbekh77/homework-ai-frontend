@@ -156,3 +156,9 @@
   padding: 0 2px;
   font-weight: 700;
 }
+
+/* Bezak "nur" doiralari: blur filtri oʻrniga arzon mask-gradient */
+.glow {
+  -webkit-mask-image: radial-gradient(closest-side, #000 15%, transparent);
+  mask-image: radial-gradient(closest-side, #000 15%, transparent);
+}

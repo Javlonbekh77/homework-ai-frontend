@@ -253,7 +253,7 @@ export function AppShell({
               <NotificationBell role={role} />
               {profileHref && (
                 <Link to={profileHref} aria-label={t.nav.profile} className={cn("ml-1 rounded-full", sidebar && "hidden sm:block")}>
-                  <Avatar name={userName} size={36} color={role === "student" ? "#7B5CC4" : "#E2462A"} />
+                  <span aria-hidden><Avatar name={userName} size={36} color={role === "student" ? "#7B5CC4" : "#E2462A"} /></span>
                 </Link>
               )}
             </div>

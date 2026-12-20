@@ -43,10 +43,9 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (id.includes("node_modules")) {
-            if (id.includes("recharts") || id.includes("d3-")) return "charts";
-            if (id.includes("katex")) return "katex";
-            if (id.includes("motion")) return "motion";
-            if (id.includes("@radix-ui")) return "radix";
+            // Faqat React yadrosi alohida (uzoq keshlanadi). Radix, motion, recharts, katex ataylab
+            // ajratilmaydi: bundler ularni ishlatadigan sahifa bilan birga boʻladi va birinchi
+            // ekranga keraksiz kod tushmaydi (Lighthouse "unused JS" ~100 KiB edi).
             if (id.includes("react-dom") || id.includes("react-router") || id.match(/node_modules\/react\//)) return "react";
           }
           return undefined;

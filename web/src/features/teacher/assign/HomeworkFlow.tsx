@@ -237,7 +237,7 @@ function ProblemCard({ p, onChange, onRemove }: { p: AnswerProblem; onChange: (p
         <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
           <Button size="icon" variant="ghost" aria-label={w.editAnswer} onClick={() => setEditing(!editing)}><Pencil className="size-4" /></Button>
           <Button size="icon" variant="ghost" aria-label={w.remove} onClick={onRemove}><Trash2 className="size-4" /></Button>
-          <Button size="sm" variant={p.approved ? "success" : "secondary"} icon={<Check className="size-4" />} onClick={() => onChange({ ...p, approved: !p.approved })} aria-pressed={!!p.approved}>
+          <Button size="sm" variant={p.approved ? "success" : "secondary"} icon={<Check className="size-4" />} onClick={() => onChange({ ...p, approved: !p.approved })} aria-pressed={!!p.approved} aria-label={p.approved ? w.approved : w.approve}>
             <span className="hidden sm:inline">{p.approved ? w.approved : w.approve}</span>
           </Button>
         </div>

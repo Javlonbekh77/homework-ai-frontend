@@ -60,7 +60,7 @@ export default function ResultPage() {
 
       {/* Baho */}
       <Card className="relative overflow-hidden p-6 text-center md:p-8">
-        <div aria-hidden className="absolute inset-x-0 -top-24 mx-auto size-72 rounded-full bg-primary/10 blur-3xl" />
+        <div aria-hidden className="absolute inset-x-0 -top-24 mx-auto size-72 rounded-full bg-primary/10 glow" />
         <div className="relative flex flex-col items-center gap-4 md:flex-row md:text-left">
           <Uchqun mood={score >= 4 ? "victory" : score === 3 ? "happy" : "thinking"} size={110} />
           <div className="flex-1">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { ArrowRight, Snowflake, Target, TrendingUp } from "lucide-react";
-import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from "recharts";
+import { DayBars } from "@/design/charts/LazyCharts";
 import { useStudentHome } from "@/data/hooks";
 import { useUi } from "@/app/store";
 import { Card } from "@/design/ui/Card";
@@ -54,7 +54,7 @@ export default function StudentHomePage() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-12">
         {/* Streak */}
         <Card className="relative overflow-hidden p-5 xl:col-span-4">
-          <div aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-primary/15 blur-2xl" />
+          <div aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-primary/15 glow" />
           <div className="relative flex items-center gap-4">
             <motion.div animate={{ scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: Infinity }}>
               <FlameIcon size={64} lit />
@@ -175,16 +175,7 @@ export default function StudentHomePage() {
         <Card className="p-5 md:col-span-1 xl:col-span-6">
           <SectionTitle title={s.week} />
           <div className="h-36" role="img" aria-label={data.week_activity.map((d) => `${d.day}: ${d.minutes}`).join(", ")}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.week_activity} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
-                <XAxis dataKey="day" tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Bar dataKey="minutes" radius={[8, 8, 8, 8]} animationDuration={800}>
-                  {data.week_activity.map((d) => (
-                    <Cell key={d.day} fill={d.minutes >= goal ? "var(--primary)" : "var(--surface-3)"} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <DayBars data={data.week_activity} goal={goal} />
           </div>
         </Card>
       </div>

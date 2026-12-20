@@ -138,7 +138,7 @@ export default function TutorPage() {
             <p className="truncate text-xs text-muted">{session?.title ?? u.subtitle}</p>
           </div>
           <Button size="icon" variant="ghost" className="lg:hidden" aria-label={u.sessions} onClick={() => setListOpen(true)}><MessagesSquare className="size-5" /></Button>
-          <Button size="sm" variant="secondary" icon={<AudioLines className="size-4" />} onClick={() => (locked ? toast.info(u.lockedTitle) : setVoice(true))}>
+          <Button size="sm" variant="secondary" aria-label={u.voice} icon={<AudioLines className="size-4" />} onClick={() => (locked ? toast.info(u.lockedTitle) : setVoice(true))}>
             <span className="hidden sm:inline">{u.voice}</span>
           </Button>
         </header>
