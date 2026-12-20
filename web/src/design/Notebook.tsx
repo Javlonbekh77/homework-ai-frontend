@@ -16,6 +16,11 @@ export interface NotebookLine {
   mark?: Mark;
 }
 
+/** Tekshirilgan misollardan daftar qatorlarini yasaydi */
+export function notebookLines(problems: { problem_number: string; student_steps: string[]; status: Mark }[]): NotebookLine[] {
+  return problems.map((p) => ({ label: `${p.problem_number}.`, work: p.student_steps[0] ?? "", mark: p.status }));
+}
+
 export function NotebookSvg({
   lines,
   seed = 1,

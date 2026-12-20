@@ -38,3 +38,9 @@ export function useMarkAllRead(role: Role) {
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications(role) }),
   });
 }
+
+/** Mavzu nomini topish (mavzular roʻyxati keshdan) */
+export function useTopicName() {
+  const { data } = useTopics();
+  return (id: string | null | undefined) => data?.find((tp) => tp.id === id)?.name ?? "";
+}

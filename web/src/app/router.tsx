@@ -4,6 +4,7 @@ import { SkeletonPage } from "@/design/ui/Skeleton";
 import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { t } from "@/i18n";
 import { useUi } from "./store";
+import { TeacherLayout } from "./layout/RoleLayouts";
 
 /** Sahifalar lazy-load qilinadi */
 function L(load: () => Promise<{ default: ComponentType }>) {
@@ -56,6 +57,17 @@ export const router = createBrowserRouter([
       { path: "onboarding/join", element: L(() => import("@/features/auth/JoinClassPage")) },
       { path: "join/:code", element: L(() => import("@/features/auth/JoinClassPage")) },
       { path: "onboarding/parent", element: L(() => import("@/features/auth/ParentLinkPage")) },
+      {
+        path: "teacher",
+        element: <TeacherLayout />,
+        children: [
+          { index: true, element: L(() => import("@/features/teacher/dashboard/DashboardPage")) },
+          { path: "classes", element: L(() => import("@/features/teacher/classes/ClassesPage")) },
+          { path: "classes/:id", element: L(() => import("@/features/teacher/classes/ClassPage")) },
+          { path: "students/:id", element: L(() => import("@/features/teacher/student/StudentProfilePage")) },
+          { path: "*", element: <NotFound /> },
+        ],
+      },
       { path: "*", element: <NotFound /> },
     ],
   },

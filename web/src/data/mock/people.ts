@@ -3,8 +3,11 @@ import { TOPIC_IDS } from "./topics";
 
 /** Deterministik tasodifiy sonlar: har safar bir xil mock maʼlumot */
 export function rng(seed: number) {
-  let s = seed % 2147483647 || 11;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let s = Math.abs(Math.imul(seed | 0, 2654435761)) % 2147483647 || 11;
+  const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  next();
+  next();
+  return next;
 }
 
 export const NOW = Date.now();

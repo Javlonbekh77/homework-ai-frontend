@@ -105,14 +105,14 @@ const sampleProblems: Array<[string, string, string, string]> = [
 export function makeProblems(seed: number, score: number): EvaluatedProblem[] {
   const r = rng(seed);
   const wrong = Math.max(0, 5 - score);
-  return sampleProblems.map(([num, , expected, studentAns], i) => {
+  return sampleProblems.map(([num, expr, expected, studentAns], i) => {
     const isWrong = i === 2 ? wrong > 0 : i === 4 ? wrong > 1 : i === 1 ? wrong > 2 : false;
     const uncertain = !isWrong && r() < 0.08;
     return {
       problem_number: num.replace(".", ""),
       expected_answer: expected,
       student_answer: isWrong ? (i === 2 ? studentAns : "2/3") : expected,
-      student_steps: isWrong && i === 2 ? ["2/3 + 1/5", "= (2+1)/(3+5)", "= 3/8"] : [`= ${expected}`],
+      student_steps: [`${expr} = ${isWrong ? (i === 2 ? studentAns : "2/3") : expected}`],
       status: isWrong ? "incorrect" : uncertain ? "uncertain" : "correct",
       errors: isWrong
         ? [
@@ -129,13 +129,6 @@ export function makeProblems(seed: number, score: number): EvaluatedProblem[] {
     };
   });
 }
-
-export const problemLines = (problems: EvaluatedProblem[]) =>
-  problems.map((p, i) => ({
-    label: `${p.problem_number}.`,
-    work: `${sampleProblems[i]?.[1] ?? ""} = ${p.student_answer}`,
-    mark: p.status,
-  }));
 
 /** Oʻquvchilar topshirgan ishlar (har bir oʻquvchi uchun oxirgi 6 ta) */
 export function submissionsFor(studentId: string): Submission[] {
