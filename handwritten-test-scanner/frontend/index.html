@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test skaneri</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <strong>Test skaneri</strong>
+    <nav>
+      <a href="#scan" data-page="scan">1. Skanerlash</a>
+      <a href="#review" data-page="review">2. Ko'rib chiqish</a>
+      <a href="#key" data-page="key">3. Javob kaliti</a>
+      <a href="#results" data-page="results">4. Natija</a>
+    </nav>
+    <span id="health" class="muted"></span>
+  </header>
+
+  <main>
+    <!-- 1. Skanerlash -->
+    <section id="page-scan" class="page">
+      <h1>Test varag'ini skanerlash</h1>
+      <form id="scan-form" class="card">
+        <div class="row">
+          <label class="btn primary">📷 Suratga olish
+            <input type="file" accept="image/*" capture="environment" id="file-camera" hidden>
+          </label>
+          <label class="btn">🖼 Rasm yuklash
+            <input type="file" accept="image/jpeg,image/png,image/webp" id="file-upload" hidden>
+          </label>
+          <span id="file-name" class="muted">Rasm tanlanmagan</span>
+        </div>
+        <img id="preview" alt="" hidden>
+        <div class="row">
+          <label>Savollar soni (1–100)
+            <input type="number" id="expected" min="1" max="100" value="10" required>
+          </label>
+          <label>Tanish rejimi
+            <select id="mode">
+              <option value="classical_ml">classical_ml (HOG + SVM)</option>
+              <option value="strict_algorithm">strict_algorithm (andozalar + qoidalar)</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="debug"> Debug rasmlari</label>
+        </div>
+        <button class="btn primary big" id="start" disabled>Tanishni boshlash</button>
+        <p id="scan-status" class="muted"></p>
+      </form>
+      <div class="card">
+        <h2>Oldingi skanlar</h2>
+        <ul id="scan-list" class="plain"></ul>
+      </div>
+    </section>
+
+    <!-- 2. Ko'rib chiqish -->
+    <section id="page-review" class="page" hidden>
+      <h1>Ko'rib chiqish <small id="review-id" class="muted"></small></h1>
+      <div id="review-summary" class="chips"></div>
+      <div class="split">
+        <div class="card image-card">
+          <div class="row">
+            <label class="check"><input type="radio" name="imgv" value="original" checked> Asl rasm</label>
+            <label class="check"><input type="radio" name="imgv" value="annotated"> Izohli rasm</label>
+          </div>
+          <div class="imgwrap" id="imgwrap">
+            <img id="review-img" alt="Skan">
+            <svg id="overlay"></svg>
+          </div>
+        </div>
+        <div class="card">
+          <table id="answers">
+            <thead><tr><th>#</th><th>Savol</th><th>Javob</th><th>Ishonch</th><th>Holat</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="missing-box"></div>
+          <div id="unmatched-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Javob kaliti -->
+    <section id="page-key" class="page" hidden>
+      <h1>Javob kaliti</h1>
+      <div class="card">
+        <div class="row">
+          <label>Nomi <input id="key-name" value="Test kaliti" maxlength="120"></label>
+          <label>Savollar soni <input type="number" id="key-count" min="1" max="100" value="10"></label>
+        </div>
+        <label>Tez kiritish (masalan <code>ABCDA…</code> yoki <code>1a 2c 3d</code>)
+          <input id="key-paste" placeholder="ABCD…">
+        </label>
+        <div id="key-grid" class="key-grid"></div>
+        <p id="key-status" class="muted"></p>
+        <button class="btn primary" id="key-save">Kalitni saqlash</button>
+      </div>
+      <div class="card">
+        <h2>Saqlangan kalitlar</h2>
+        <ul id="key-list" class="plain"></ul>
+      </div>
+    </section>
+
+    <!-- 4. Natija -->
+    <section id="page-results" class="page" hidden>
+      <h1>Natija</h1>
+      <div class="card">
+        <div class="row">
+          <label>Skan <select id="res-scan"></select></label>
+          <label>Kalit <select id="res-key"></select></label>
+          <button class="btn primary" id="res-grade">Baholash</button>
+        </div>
+        <p class="muted">Baholash faqat tasdiqlangan javoblar bo'yicha. Hal qilinmagan javob qolsa, foiz yakuniy emas.</p>
+      </div>
+      <div id="res-out"></div>
+    </section>
+  </main>
+  <div id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
