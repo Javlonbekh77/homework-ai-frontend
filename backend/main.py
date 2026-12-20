@@ -142,6 +142,14 @@ app.include_router(math_learning.router, prefix="/api")
 app.include_router(checkers.router, prefix="/api")
 app.include_router(tutor.router, prefix="/api")
 
+# OMR sinov laboratoriyasi (alohida router; kutubxonalar yo'q bo'lsa asosiy ilova baribir ishlaydi)
+try:
+    from app.omr.router import router as lab_omr_router
+
+    app.include_router(lab_omr_router, prefix="/api")
+except ImportError as exc:  # pragma: no cover
+    logging.warning("OMR lab router o'chirilgan: %s", exc)
+
 
 @app.post("/api/bot/webhook")
 async def telegram_bot_webhook(request: Request):
