@@ -9,6 +9,12 @@ export default defineConfig({
     // Dev: /api -> lokal backend (telefondan cloudflared tunnel orqali bitta HTTPS manzil yetadi)
     proxy: { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true } },
     allowedHosts: [".trycloudflare.com"],
+    // TUNNEL=1: sahifa https://…trycloudflare.com dan ochilganda HMR websocket 443-port orqali ulanadi
+    hmr: process.env.TUNNEL ? { clientPort: 443, protocol: "wss" } : undefined,
+  },
+  preview: {
+    proxy: { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true } },
+    allowedHosts: [".trycloudflare.com"],
   },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },

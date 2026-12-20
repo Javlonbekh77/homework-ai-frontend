@@ -31,6 +31,10 @@ Tepadagi **Demo** tugmasi bilan rolni (oʻqituvchi / oʻquvchi / ota-ona) bir zu
 
 Mock kechikishi `VITE_MOCK_LATENCY` bilan sozlanadi: `0` — darhol, `1` — odatiy 300–800 ms (standart), `2` — sekin tarmoq.
 
+### OMR laboratoriya (`/lab/omr`)
+
+Daftar suratidan doiradagi misol raqami va toʻrtburchakdagi javobni AI API'siz oʻqishni sinash sahifasi. Menyuda yoʻq, parol bilan kiriladi va **haqiqiy backend** bilan ishlaydi (`/api/lab/omr/*`, mock emas). Dev rejimida `/api` soʻrovlari `localhost:8000` ga uzatiladi (`API_PROXY` bilan oʻzgartiriladi). Telefondan kamera bilan sinash (cloudflared HTTPS tunnel): [backend/app/omr/README.md](../backend/app/omr/README.md).
+
 ## Tuzilishi
 
 ```
