@@ -66,7 +66,7 @@ export function Segmented<T extends string>({
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-[16px] bg-surface-2 p-1", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("flex max-w-full rounded-[16px] bg-surface-2 p-1 sm:inline-flex", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -75,7 +75,7 @@ export function Segmented<T extends string>({
           type="button"
           onClick={() => onChange(o.value)}
           className={cn(
-            "relative flex h-11 items-center gap-2 rounded-[12px] px-4 text-sm font-semibold",
+            "relative flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-3 text-sm font-semibold sm:flex-none sm:px-4",
             value === o.value ? "text-text" : "text-muted hover:text-text",
           )}
         >

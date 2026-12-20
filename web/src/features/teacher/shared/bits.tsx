@@ -130,6 +130,13 @@ export function shortDate(iso: string) {
   return `${d.getDate()}-${months[d.getMonth()]}`;
 }
 
+/** “21-dekabr, 20:00” */
+export function dateTime(iso: string) {
+  const d = new Date(iso);
+  const months = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+  return `${d.getDate()}-${months[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export function daysUntil(iso: string) {
   return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
 }

@@ -33,7 +33,7 @@ export const toast = {
   error: (title: string, opts?: { body?: string }) => useToasts.getState().push({ kind: "error", title, ...opts }),
   info: (title: string, opts?: { body?: string; onUndo?: () => void }) => useToasts.getState().push({ kind: "info", title, ...opts }),
   xp: (title: string) => useToasts.getState().push({ kind: "xp", title }),
-  demo: () => useToasts.getState().push({ kind: "info", title: t.common.demoAction }),
+  demo: (body?: string) => useToasts.getState().push({ kind: "info", title: t.common.demoAction, body }),
 };
 
 const icons = {

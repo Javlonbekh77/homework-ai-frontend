@@ -10,6 +10,7 @@ import { toast } from "@/design/ui/Toast";
 import { NotebookSvg, notebookLines } from "@/design/Notebook";
 import { cn } from "@/design/ui/cn";
 import type { ProblemStatus } from "@/data/types";
+import { dateTime } from "../shared/bits";
 import { t } from "@/i18n";
 
 const s = t.teacher.sub;
@@ -39,7 +40,7 @@ export function SubmissionDialog({ id, onOpenChange }: { id: string | null; onOp
   };
 
   return (
-    <Dialog open={!!id} onOpenChange={onOpenChange} size="xl" title={data?.homework_title ?? s.title} description={data ? `${data.student_name} · ${new Date(data.submitted_at).toLocaleDateString("uz-UZ")}` : undefined}>
+    <Dialog open={!!id} onOpenChange={onOpenChange} size="xl" title={data?.homework_title ?? s.title} description={data ? `${data.student_name} · ${dateTime(data.submitted_at)}` : undefined}>
       {isLoading || !data ? (
         <div className="grid gap-4 pb-4 md:grid-cols-2"><Skeleton className="h-96" /><Skeleton className="h-96" /></div>
       ) : (

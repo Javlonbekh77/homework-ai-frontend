@@ -147,3 +147,12 @@
 .katex { font-size: 1.05em; color: inherit; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* Variantda oʻzgargan raqamlar */
+.math-hl {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border-radius: 4px;
+  padding: 0 2px;
+  font-weight: 700;
+}

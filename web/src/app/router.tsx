@@ -40,6 +40,13 @@ function RootRedirect() {
   return <Navigate to={`/${role}`} replace />;
 }
 
+const NotificationsPage = lazy(() => import("@/features/notifications/NotificationsPage"));
+const TeacherNotifications = () => (
+  <Suspense fallback={<SkeletonPage />}>
+    <NotificationsPage role="teacher" />
+  </Suspense>
+);
+
 export const router = createBrowserRouter([
   {
     element: <Outlet />,
@@ -65,6 +72,12 @@ export const router = createBrowserRouter([
           { path: "classes", element: L(() => import("@/features/teacher/classes/ClassesPage")) },
           { path: "classes/:id", element: L(() => import("@/features/teacher/classes/ClassPage")) },
           { path: "students/:id", element: L(() => import("@/features/teacher/student/StudentProfilePage")) },
+          { path: "assign", element: L(() => import("@/features/teacher/assign/AssignPage")) },
+          { path: "checking/:id", element: L(() => import("@/features/teacher/checking/CheckingPage")) },
+          { path: "review", element: L(() => import("@/features/teacher/review/ReviewPage")) },
+          { path: "bank", element: L(() => import("@/features/teacher/bank/BankPage")) },
+          { path: "profile", element: L(() => import("@/features/teacher/profile/TeacherProfilePage")) },
+          { path: "notifications", element: <TeacherNotifications /> },
           { path: "*", element: <NotFound /> },
         ],
       },

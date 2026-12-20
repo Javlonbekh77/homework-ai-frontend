@@ -283,7 +283,8 @@ export const mockApi: Api = {
           const correct = Math.max(2, Math.min(10, Math.round(s.avg_score * 2 + (r() - 0.5) * 3)));
           return { student_id: s.id, student_name: s.full_name, score: Math.max(2, Math.min(5, Math.round(correct / 2))), correct, total, uncertain: r() < 0.12 ? 1 : 0 };
         })
-        .sort((a, b) => a.student_name.localeCompare(b.student_name)),
+        .sort((a, b) => a.student_name.localeCompare(b.student_name))
+        .slice(0, job?.total ?? 30),
     );
   },
 

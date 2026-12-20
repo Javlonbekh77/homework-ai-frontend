@@ -5,26 +5,22 @@ import { useMemo } from "react";
 /** Matn ichidagi $...$ boʻlaklarini KaTeX bilan chiroyli koʻrsatadi. */
 export function MathText({ text, className, highlight }: { text: string; className?: string; highlight?: string[] }) {
   const html = useMemo(() => {
+    // bitta oʻtishda almashtiramiz, shunda allaqachon ajratilgan joy qayta buzilmaydi
+    const re = highlight?.length ? new RegExp(`(?<![\\d.#])(${[...highlight].sort((a, b) => b.length - a.length).map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\d.])`, "g") : null;
     return text
       .split(/(\$[^$]+\$)/g)
       .map((part) => {
         if (part.startsWith("$") && part.endsWith("$")) {
           let tex = part.slice(1, -1);
-          if (highlight?.length) {
-            for (const h of highlight) {
-              tex = tex.replace(new RegExp(`(?<![\\d.])${h.replace(".", "\\.")}(?![\\d.])`, "g"), `\\colorbox{#FFE4CF}{$${h}$}`.replace(/\$/g, ""));
-            }
-          }
+          if (re) tex = tex.replace(re, "\\htmlClass{math-hl}{$1}");
           try {
-            return katex.renderToString(tex, { throwOnError: false, output: "html", trust: false });
+            return katex.renderToString(tex, { throwOnError: false, output: "html", trust: (ctx) => ctx.command === "\\htmlClass" });
           } catch {
             return escapeHtml(part);
           }
         }
         let p = escapeHtml(part);
-        if (highlight?.length) {
-          for (const h of highlight) p = p.replace(new RegExp(`(?<![\\d.])${h}(?![\\d.])`, "g"), `<mark class="rounded bg-primary-soft px-0.5 text-primary-ink">${h}</mark>`);
-        }
+        if (re) p = p.replace(re, '<mark class="math-hl">$1</mark>');
         return p;
       })
       .join("");
