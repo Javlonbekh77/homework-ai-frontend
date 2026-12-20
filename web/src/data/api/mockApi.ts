@@ -36,6 +36,7 @@ const state = {
   sessions: structuredClone(tutorSessions) as TutorSession[],
   submittedTasks: new Set<string>(),
   scoreOverrides: new Map<string, number>(),
+  newSubmissions: new Map<string, Submission>(),
   homeworks: [...homeworks],
 };
 
@@ -122,6 +123,8 @@ function studentTasks(): StudentTask[] {
     .map((h): StudentTask => {
       const sub = subs.find((s) => s.homework_id === h.id);
       const dl = h.deadline ? new Date(h.deadline).getTime() : 0;
+      const fresh = state.newSubmissions.get(`sub-new-${h.id}`);
+      if (fresh) return { homework: h, state: "graded", submission: fresh };
       if (state.submittedTasks.has(h.id)) return { homework: h, state: "checking" };
       if (sub) return { homework: h, state: "graded", submission: sub };
       if (h.workflow_status === "checked") return { homework: h, state: dl < NOW ? "overdue" : "new" };
@@ -354,7 +357,7 @@ export const mockApi: Api = {
     const lv = levelOf(madina.xp);
     const home: StudentHome = {
       me: { ...madina, level: lv.level as 1 | 2 | 3 | 4 | 5, level_progress: lv.progress, next_level_xp: lv.next, plan: "plus", freeze_available: true },
-      main_task: tasks.find((t) => t.state === "new") ?? null,
+      main_task: tasks.filter((t) => t.state === "new").sort((a, b) => (a.homework.deadline ?? "").localeCompare(b.homework.deadline ?? ""))[0] ?? null,
       recent_results: submissionsFor(madina.id).slice(0, 3),
       mistakes_topic: "Kasrlar",
       mistakes_count: 4,
@@ -394,9 +397,12 @@ export const mockApi: Api = {
       late: false,
       image_seed: 5,
     };
+    state.newSubmissions.set(sub.id, sub);
     return delay(sub, 900, 1200);
   },
   getResult(id) {
+    const fresh = state.newSubmissions.get(id);
+    if (fresh) return delay(fresh, 300, 500);
     const subs = submissionsFor(madina.id);
     const s = subs.find((x) => x.id === id) ?? subs.find((x) => x.score === 4) ?? subs[0];
     return delay(s);

@@ -3,8 +3,9 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { SkeletonPage } from "@/design/ui/Skeleton";
 import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { t } from "@/i18n";
+import type { Role } from "@/data/types";
 import { useUi } from "./store";
-import { TeacherLayout } from "./layout/RoleLayouts";
+import { StudentLayout, TeacherLayout } from "./layout/RoleLayouts";
 
 /** Sahifalar lazy-load qilinadi */
 function L(load: () => Promise<{ default: ComponentType }>) {
@@ -41,11 +42,13 @@ function RootRedirect() {
 }
 
 const NotificationsPage = lazy(() => import("@/features/notifications/NotificationsPage"));
-const TeacherNotifications = () => (
-  <Suspense fallback={<SkeletonPage />}>
-    <NotificationsPage role="teacher" />
-  </Suspense>
-);
+function RoleNotifications({ role }: { role: Role }) {
+  return (
+    <Suspense fallback={<SkeletonPage />}>
+      <NotificationsPage role={role} />
+    </Suspense>
+  );
+}
 
 export const router = createBrowserRouter([
   {
@@ -77,7 +80,23 @@ export const router = createBrowserRouter([
           { path: "review", element: L(() => import("@/features/teacher/review/ReviewPage")) },
           { path: "bank", element: L(() => import("@/features/teacher/bank/BankPage")) },
           { path: "profile", element: L(() => import("@/features/teacher/profile/TeacherProfilePage")) },
-          { path: "notifications", element: <TeacherNotifications /> },
+          { path: "notifications", element: <RoleNotifications role="teacher" /> },
+          { path: "*", element: <NotFound /> },
+        ],
+      },
+      {
+        path: "student",
+        element: <StudentLayout />,
+        children: [
+          { index: true, element: L(() => import("@/features/student/home/StudentHomePage")) },
+          { path: "tasks", element: L(() => import("@/features/student/tasks/TasksPage")) },
+          { path: "tasks/:id", element: L(() => import("@/features/student/tasks/TaskDetailPage")) },
+          { path: "submit", element: L(() => import("@/features/student/submit/SubmitPage")) },
+          { path: "submit/:id", element: L(() => import("@/features/student/submit/SubmitPage")) },
+          { path: "results/:id", element: L(() => import("@/features/student/result/ResultPage")) },
+          { path: "practice", element: L(() => import("@/features/student/practice/PracticePage")) },
+          { path: "profile", element: L(() => import("@/features/student/profile/StudentProfilePage")) },
+          { path: "notifications", element: <RoleNotifications role="student" /> },
           { path: "*", element: <NotFound /> },
         ],
       },

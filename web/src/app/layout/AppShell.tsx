@@ -104,15 +104,16 @@ function TopNavDesktop({ items }: { items: NavItem[] }) {
           key={it.to}
           to={it.to}
           end={it.end}
+          aria-label={it.label}
           className={({ isActive }) =>
             cn(
-              "relative flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+              "relative flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors lg:px-4",
               it.center ? "bg-cta text-on-primary hover:brightness-110" : isActive ? "bg-primary-soft text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-text",
             )
           }
         >
-          <it.icon className="size-[18px]" />
-          {it.label}
+          <it.icon className="size-[18px] shrink-0" />
+          <span className={cn(!it.center && "hidden lg:inline")}>{it.label}</span>
         </NavLink>
       ))}
     </nav>
@@ -213,7 +214,7 @@ export function AppShell({
 
       <div className={cn("transition-[padding] duration-300", sidebar && (collapsed ? "lg:pl-[84px]" : "lg:pl-[264px]"))}>
         <header className="sticky top-0 z-30 border-b border-transparent bg-bg/80 backdrop-blur-xl [@supports(backdrop-filter:blur(0))]:bg-bg/70">
-          <div className={cn("mx-auto flex h-16 items-center gap-2 px-4 md:px-6", sidebar ? "max-w-7xl" : "max-w-5xl")}>
+          <div className={cn("mx-auto flex h-16 items-center gap-2 px-4 md:px-6", sidebar ? "max-w-7xl" : "max-w-6xl")}>
             <div className={cn(sidebar && "lg:hidden")}>
               <Logo to={`/${role}`} responsive />
             </div>
@@ -230,8 +231,8 @@ export function AppShell({
               </button>
             )}
             <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-1">
-              <div className="hidden sm:block"><DemoSwitch /></div>
-              <div className="sm:hidden"><DemoSwitch compact /></div>
+              <div className="hidden xl:block"><DemoSwitch /></div>
+              <div className="xl:hidden"><DemoSwitch compact /></div>
               {role === "teacher" && (
                 <>
                   <button type="button" onClick={() => setCmdk(true)} aria-label={t.common.search} className="grid size-11 place-items-center rounded-[12px] hover:bg-surface-2 md:hidden">
@@ -259,7 +260,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="main" className={cn("mx-auto px-4 pt-4 md:px-6 md:pt-6", items.length ? "pb-28" : "pb-12", sidebar ? "max-w-7xl lg:pb-12" : "max-w-5xl md:pb-12")}>
+        <main id="main" className={cn("mx-auto px-4 pt-4 md:px-6 md:pt-6", items.length ? "pb-28" : "pb-12", sidebar ? "max-w-7xl lg:pb-12" : "max-w-6xl md:pb-12")}>
           <InstallBanner />
           <Outlet />
         </main>

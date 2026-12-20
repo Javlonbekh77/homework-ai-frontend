@@ -13,6 +13,7 @@ import type {
 } from "../types";
 import { classes, DAY, iso, madina, rng, students, teacher } from "./people";
 import { TOPIC_IDS, topicName } from "./topics";
+import { buildQuestion, templateCount } from "./questions";
 
 const kinds: HomeworkKind[] = ["homework", "homework", "test", "homework", "control", "homework"];
 const kindTitle: Record<HomeworkKind, string> = {
@@ -68,7 +69,12 @@ export const homeworks: Homework[] = classes.flatMap((cls, ci) => {
     topic_id: topic,
     status: "published",
     workflow_status: "published",
-    approved_answer_key: null,
+    approved_answer_key: {
+      problems: Array.from({ length: k === 2 ? 8 : 6 }, (_, i) => {
+        const q = buildQuestion(topic, i % templateCount(topic), 900 + ci * 50 + k * 10 + i);
+        return { problem_number: String((k === 0 ? 142 : 1) + i), problem_text: q.text, correct_answer: q.answer, solution_steps: [], unreadable_parts: [], confidence: 0.98, approved: true };
+      }),
+    },
     answer_key_approved: true,
     max_score: 5,
     deadline: iso((k * 2 + 1) * DAY + (ci + 1) * 3_600_000),

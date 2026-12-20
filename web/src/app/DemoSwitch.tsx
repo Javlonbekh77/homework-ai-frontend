@@ -25,7 +25,7 @@ export function DemoSwitch({ compact }: { compact?: boolean }) {
       trigger={
         <button
           type="button"
-          className="inline-flex h-11 items-center gap-1.5 rounded-full border border-dashed border-primary/60 bg-primary-soft/60 px-3 text-xs font-semibold text-primary-ink hover:bg-primary-soft"
+          className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-primary/60 bg-primary-soft/60 px-3 text-xs font-semibold text-primary-ink hover:bg-primary-soft"
         >
           <Sparkles className="size-3.5" />
           {compact ? t.demo.label : `${t.demo.label}: ${t.demo[role]}`}
