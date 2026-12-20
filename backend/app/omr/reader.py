@@ -1,13 +1,9 @@
-"""Daftar suratidan doiradagi misol raqami va to'rtburchakdagi javobni o'qish (AI API'siz).
+"""Daftar suratidan o'ralgan misol raqamlari va javoblarni o'qish (AI API'siz).
 
-proto.py dagi algoritmning toza versiyasi:
-  1) yorug'likni tekislab siyoh niqobini olish, katak chiziqlarini olib tashlash;
-  2) konturlardan doira (misol raqami) va to'rtburchak (javob) ni ajratish;
-  3) ichidagi belgilarni chapdan o'ngga ajratib, CNN (digits.onnx) bilan o'qish;
-  4) har bir doirani shu qatordagi, o'ng tomondagi eng yaqin to'rtburchakka bog'lash.
+Shakl topish: omr_v2 (sahifa, katak o'lchami va burilish FFT bilan, 3 xil siyoh chegarasi,
+24 nurli "o'ralganmi" tekshiruvi, rollar joylashuvdan). Raqam o'qish: CNN (digits.onnx).
 
-Barcha piksel chegaralari ~1000 px kenglikdagi sahifa uchun tanlangan, shuning uchun
-rasm avval shu o'lchamga keltiriladi. Koordinatalar 0..1 oralig'ida (rasm o'lchamiga nisbatan) qaytariladi.
+Natijadagi barcha koordinatalar asl suratga nisbatan (to'g'rilash va burishdan keyin ham).
 """
 
 from __future__ import annotations
@@ -19,20 +15,20 @@ from dataclasses import dataclass, field
 os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(40_000_000))
 
 import cv2  # noqa: E402
-import numpy as np
+import numpy as np  # noqa: E402
 
-from .digits import CLASSES, DigitModel, default_model, normalize
+from . import omr_v2  # noqa: E402
+from .digits import CLASSES, DigitModel, default_model, normalize  # noqa: E402
 
-WORK_WIDTH = 1000  # algoritm shu kenglikda ishlaydi
-MAX_SIDE = 1600  # juda cho'ziq rasmlar uchun yuqori chegara
+C = omr_v2.C  # ishchi rasmda bitta katak, px
 
 
 @dataclass
 class Shape:
-    kind: str  # "circle" | "box"
+    role: str  # "problem" | "answer" | "in_work" | "unassigned"
     text: str
     conf: float
-    rect: tuple[int, int, int, int]  # x, y, w, h (ishchi rasmda)
+    rect: tuple[int, int, int, int]  # x, y, w, h (asl suratda)
     chars: list[np.ndarray] = field(default_factory=list, repr=False)  # har bir belgi kesmasi (siyoh=255)
     char_confs: list[float] = field(default_factory=list)
 
@@ -45,7 +41,7 @@ class Item:
 
 @dataclass
 class PageResult:
-    width: int  # ishchi rasm o'lchami
+    width: int  # asl surat o'lchami
     height: int
     items: list[Item]
     shapes: list[Shape]
@@ -72,126 +68,217 @@ class PageResult:
                 }
                 for it in self.items
             ],
-            # bog'lanmay qolgan to'rtburchaklar (tekshiruvchi ko'rishi uchun)
+            # hech qaysi misolga bog'lanmagan o'ralgan yozuvlar (tekshiruvchi ko'rishi uchun)
             "orphan_boxes": [
-                {"answer": s.text, "conf": round(s.conf, 3), "box": rect(s)}
-                for s in self.shapes
-                if s.kind == "box" and all(it.answer is not s for it in self.items)
+                {"answer": s.text, "conf": round(s.conf, 3), "box": rect(s)} for s in self.shapes if s.role == "unassigned"
             ],
         }
 
 
-# ------------------------------------------------------------------ bosqichlar
+# ------------------------------------------------------------------ o'qish
 
 
-def prepare(img: np.ndarray) -> np.ndarray:
-    """Rasmni ishchi o'lchamga keltiradi (kenglik 1000 px)."""
-    if img.ndim == 2:
-        img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-    elif img.shape[2] == 4:
-        img = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
-    h, w = img.shape[:2]
-    scale = WORK_WIDTH / w
-    if h * scale > MAX_SIDE * 1.5:
-        scale = MAX_SIDE * 1.5 / h
-    interp = cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC
-    return cv2.resize(img, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=interp)
+def inner_region(ink: np.ndarray, pts) -> tuple[np.ndarray, tuple[int, int]] | None:
+    """Halqa ichidagi soha: markazga yaqin bo'sh joydan boshlab "bo'yab" chiqiladi.
 
-
-def ink_mask(img: np.ndarray) -> np.ndarray:
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    # yorug'likni tekislash: fonni katta blur bilan topib bo'lish
-    bg = cv2.medianBlur(cv2.resize(gray, None, fx=0.25, fy=0.25), 21)
-    bg = cv2.resize(bg, (gray.shape[1], gray.shape[0]))
-    norm = cv2.divide(gray, bg, scale=255)
-    _, mask = cv2.threshold(norm, 170, 255, cv2.THRESH_BINARY_INV)
-    # katak chiziqlari: butun sahifa bo'ylab cho'zilgan uzun chiziqlarni olib tashlash
-    for k in [(160, 1), (1, 160)]:
-        lines = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, k))
-        mask = cv2.subtract(mask, lines)
-    return cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
-
-
-def classify_shape(cnt: np.ndarray) -> str | None:
-    area = cv2.contourArea(cnt)
-    peri = cv2.arcLength(cnt, True)
-    if area < 1500 or peri == 0:
-        return None
-    _, _, w, h = cv2.boundingRect(cnt)
-    if w > 400 or h > 200:
-        return None
-    hull = cv2.convexHull(cnt)
-    solidity = area / max(cv2.contourArea(hull), 1)
-    rect_fill = area / (w * h)
-    approx = cv2.approxPolyDP(hull, 0.04 * cv2.arcLength(hull, True), True)
-    if solidity < 0.85:
-        return None
-    if len(approx) == 4 and rect_fill > 0.8:
-        return "box"
-    if rect_fill < 0.84:  # ellips to'rtburchakning ~78% ini egallaydi
-        return "circle"
+    Halqa yopiq bo'lsa bo'yoq uning ichki chetida to'xtaydi; ichidagi raqamlar "orol" bo'lib
+    qoladi va keyin teshiklar to'ldirilganda sohaga qo'shiladi. Halqadagi mayda uzilishlar
+    siyohni biroz yo'g'onlashtirib yopiladi (3, 5, 7 px). Qaytaradi: (kesma o'lchamidagi
+    soha maskasi, kesmaning chap-yuqori burchagi) yoki None (halqa yopilmadi)."""
+    pts = np.asarray(pts, np.float64)
+    H, W = ink.shape
+    x0, y0 = np.maximum(pts.min(0) - C, 0).astype(int)
+    x1, y1 = np.minimum(pts.max(0) + C, [W - 1, H - 1]).astype(int)
+    m = ink[y0 : y1 + 1, x0 : x1 + 1]
+    local = (pts - [x0, y0]).astype(np.int32)
+    hull = np.zeros_like(m)
+    cv2.fillConvexPoly(hull, cv2.convexHull(local), 255)
+    hull_area = max(int((hull > 0).sum()), 1)
+    for k in (3, 5, 7, 9, 11):
+        mc = cv2.dilate(m, np.ones((k, k), np.uint8))
+        n, labels, stats, _ = cv2.connectedComponentsWithStats((mc == 0).astype(np.uint8))
+        best, best_area = 0, 0
+        for i in range(1, n):
+            x, y, w, h, area = stats[i]
+            if x == 0 or y == 0 or x + w >= m.shape[1] or y + h >= m.shape[0]:
+                continue  # kesma chetiga tegadi: halqa tashqarisi (yoki uzilishdan oqib chiqqan)
+            if area > best_area and (hull[labels == i] > 0).any():
+                best, best_area = i, area
+        # raqamning ichki teshigi ("0", "8") emas, halqaning o'zi: qobiqning katta qismini egallashi kerak
+        if not best or best_area < 0.3 * hull_area:
+            continue
+        # halqaga tegib turgan raqam ichki bo'sh joyni bo'laklarga bo'lib qo'yishi mumkin: shu qatordagi
+        # boshqa katta yopiq bo'laklar ham qo'shiladi (raqam teshiklari kichik, ular hisobga olinmaydi),
+        # keyin qavariq qobiq olinadi - shunda halqaga tekkan raqam ham ichida qoladi
+        by0, by1 = stats[best, 1], stats[best, 1] + stats[best, 3]
+        parts = [best]
+        for i in range(1, n):
+            x, y, w, h, area = stats[i]
+            if i == best or area < 0.1 * best_area:
+                continue
+            if x == 0 or y == 0 or x + w >= m.shape[1] or y + h >= m.shape[0]:
+                continue
+            if min(by1, y + h) - max(by0, y) > 0.5 * min(h, by1 - by0):
+                parts.append(i)
+        ys, xs = np.nonzero(np.isin(labels, parts))
+        region = np.zeros_like(m)
+        cv2.fillConvexPoly(region, cv2.convexHull(np.stack([xs, ys], 1).astype(np.int32)), 255)
+        # yo'g'onlashtirish sohani ichkariga surgan edi: halqa chizig'igacha qaytarish
+        region = cv2.dilate(region, np.ones((max(1, k - 2), max(1, k - 2)), np.uint8))
+        return region, (int(x0), int(y0))
     return None
 
 
-def char_crops(mask: np.ndarray, cnt: np.ndarray) -> list[np.ndarray]:
-    """Shakl ichidagi belgilar, chapdan o'ngga (chegara chizig'i kesib tashlanadi)."""
-    inner = np.zeros_like(mask)
-    cv2.drawContours(inner, [cnt], -1, 255, -1)
-    inner = cv2.erode(inner, np.ones((13, 13), np.uint8))
-    content = cv2.bitwise_and(mask, inner)
+def open_region(ink: np.ndarray, pts) -> np.ndarray:
+    """Halqa yopilmagan bo'lsa: nurlar urilgan nuqtalar va halqaning uzun chiziqlari
+    (masalan to'rtburchakning yuqori va pastki tomoni) qobig'i, chiziqlarning o'zisiz.
+
+    Nurlar 1.6 katakdan uzoqqa bormaydi, shuning uchun keng to'rtburchakda faqat o'rtadagi
+    tor yo'lak urilgan bo'ladi; uzun tomonlar uni kengligi bo'yicha to'liq qoplaydi."""
+    pts = np.asarray(pts, np.float64)
+    bw = max(np.ptp(pts[:, 0]), 1.0)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(ink)
+    votes: dict[int, int] = {}
+    for x, y in np.round(pts).astype(int):
+        win = labels[max(0, y - 1) : y + 2, max(0, x - 1) : x + 2]
+        for lab in set(win[win > 0].tolist()):
+            votes[lab] = votes.get(lab, 0) + 1
+    # raqam halqadan tor; halqa chizig'i esa nurlar qamragan kenglikdan kengroq
+    sides = [lab for lab, v in votes.items() if v >= 2 and stats[lab, cv2.CC_STAT_WIDTH] >= 0.9 * bw]
+    ring = np.isin(labels, sides).astype(np.uint8) * 255 if sides else np.zeros_like(ink)
+    hull_pts = [pts.astype(np.int32)]
+    if sides:
+        ys, xs = np.nonzero(ring)
+        hull_pts.append(np.stack([xs, ys], 1).astype(np.int32))
+    region = np.zeros_like(ink)
+    cv2.fillConvexPoly(region, cv2.convexHull(np.concatenate(hull_pts)), 255)
+    region = cv2.erode(region, np.ones((5, 5), np.uint8))
+    region[cv2.dilate(ring, np.ones((5, 5), np.uint8)) > 0] = 0
+    return region
+
+
+def region_for(ink: np.ndarray, pts) -> tuple[np.ndarray, int, int, bool]:
+    """Halqa ichidagi soha (ishchi rasmda): (maska, x0, y0, halqa yopiqmi)."""
+    found = inner_region(ink, pts)
+    if found is not None:
+        region, (x0, y0) = found
+        return region, x0, y0, True
+    full = open_region(ink, pts)
+    ys, xs = np.nonzero(full)
+    if not len(xs):
+        return np.zeros((1, 1), np.uint8), 0, 0, False
+    x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    return full[y0:y1, x0:x1], int(x0), int(y0), False
+
+
+
+
+def read_patch(gray: np.ndarray, ctx: omr_v2.Context, region: np.ndarray, x0: int, y0: int) -> tuple[np.ndarray, float]:
+    """Sohani asl suratdan uning o'z aniqligida kesib, ichidagi siyohni qaytaradi (siyoh=255).
+
+    Qaytaradi: (siyoh bo'lagi, bitta katakning o'qish bo'lagidagi o'lchami, px).
+
+    Ishchi rasm katak o'lchamiga qarab kichraytirilgan bo'lishi mumkin (ingichka chiziqlar
+    yo'qoladi), shuning uchun belgilar asl suratdan olinadi. Ishchi -> asl o'girish
+    (masshtab, burilish, perspektiva) kichik bo'lakda affin deb olinadi."""
+    h, w = region.shape
+    f = float(np.clip(1 / ctx.scl, 1.0, 3.0))  # asl surat aniqligi (ishchi rasmga nisbatan)
+    dw, dh = max(1, round(w * f)), max(1, round(h * f))
+    src = ctx.to_original(np.float32([[x0, y0], [x0 + w, y0], [x0, y0 + h]])).astype(np.float32)
+    A = cv2.getAffineTransform(np.float32([[0, 0], [dw, 0], [0, dh]]), src)  # o'qish bo'lagi -> asl surat
+    patch = cv2.warpAffine(gray, A, (dw, dh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+    reg = cv2.resize(region, (dw, dh), interpolation=cv2.INTER_NEAREST)
+    # halqa chizig'idan ozgina ichkariroq: aks holda uning qoldiqlari "1" yoki "-" bo'lib o'qiladi
+    r = max(1, round(0.08 * C * f))
+    reg = cv2.erode(reg, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0
+    inside = patch[reg]
+    if inside.size < 20:
+        return np.zeros((dh, dw), np.uint8), C * f
+    # chegara: qog'oz (ko'pchilik piksellar) va eng qora siyoh o'rtasida. Katak chiziqlari
+    # odatda siyohdan ancha och, shuning uchun ular chegaradan o'tmaydi.
+    paper, dark = float(np.percentile(inside, 60)), float(np.percentile(inside, 1))
+    if paper - dark < 40:  # ichi bo'sh
+        return np.zeros((dh, dw), np.uint8), C * f
+    ink = ((patch < dark + 0.55 * (paper - dark)) & reg).astype(np.uint8) * 255
+    # baribir o'tib qolgan uzun to'g'ri chiziqlar (katak, halqa qoldig'i)
+    L = int(C * f * 1.3)
+    for k in [(L, 1), (1, L)]:
+        ink = cv2.subtract(ink, cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, k)))
+    return cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), C * f
+
+
+def split_chars(content: np.ndarray, unit: float) -> list[np.ndarray]:
+    """Siyoh bo'lagidagi belgilar, chapdan o'ngga (bitta raqamning uzilgan bo'laklari birlashtiriladi)."""
     n, labels, stats, _ = cv2.connectedComponentsWithStats(content)
-    parts = sorted((i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] > 25), key=lambda i: stats[i, cv2.CC_STAT_LEFT])
+    comps = [(i, *stats[i, :4]) for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] > 0.005 * unit * unit]
+    if not comps:
+        return []
+    # bitta raqamning uzilgan bo'laklarini birlashtirish (gorizontal ustma-ust tushsa)
+    comps.sort(key=lambda c: c[1])
+    groups: list[list] = []
+    for c in comps:
+        _, x, y, w, h = c
+        if groups:
+            g = groups[-1]
+            gx0 = min(k[1] for k in g)
+            gx1 = max(k[1] + k[3] for k in g)
+            if min(gx1, x + w) - max(gx0, x) > 0.6 * min(w, gx1 - gx0):
+                g.append(c)
+                continue
+        groups.append([c])
+    tallest = max(max(k[2] + k[4] for k in g) - min(k[2] for k in g) for g in groups)
     out = []
-    for i in parts:
-        x, y, w, h = stats[i, :4]
-        out.append(((labels[y : y + h, x : x + w] == i) * 255).astype(np.uint8))
+    for g in groups:
+        x0, y0 = min(k[1] for k in g), min(k[2] for k in g)
+        x1, y1 = max(k[1] + k[3] for k in g), max(k[2] + k[4] for k in g)
+        w, h = x1 - x0, y1 - y0
+        if h < 0.4 * tallest and w < 1.5 * h:  # mayda qoldiq (halqa uchi, nuqta); minus esa yotiq va keng
+            continue
+        crop = np.isin(labels[y0:y1, x0:x1], [k[0] for k in g]).astype(np.uint8) * 255
+        out.append(crop)
     return out
 
 
-def recognize(crops: list[np.ndarray], model: DigitModel) -> tuple[str, list[float]]:
-    vecs = [normalize(c) for c in crops]
-    keep = [v for v in vecs if v is not None]
-    if not keep:
-        return "", []
-    p = model.predict_proba(np.stack(keep))
-    return "".join(CLASSES[int(i)] for i in p.argmax(1)), [float(m) for m in p.max(1)]
+def recognize(crops: list[np.ndarray], model: DigitModel) -> tuple[str, list[np.ndarray], list[float]]:
+    pairs = [(c, v) for c in crops if (v := normalize(c)) is not None]
+    if not pairs:
+        return "", [], []
+    p = model.predict_proba(np.stack([v for _, v in pairs]))
+    return "".join(CLASSES[int(i)] for i in p.argmax(1)), [c for c, _ in pairs], [float(m) for m in p.max(1)]
 
 
 def read_page(image: np.ndarray, model: DigitModel | None = None) -> PageResult:
-    """BGR (yoki kulrang) rasmni o'qiydi. Natija koordinatalari ishchi rasmga nisbatan."""
+    """BGR (yoki kulrang) rasmni o'qiydi. Koordinatalar asl suratga nisbatan."""
     model = model or default_model()
-    img = prepare(image)
-    mask = ink_mask(img)
-    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))  # chiziqdagi uzilishlarni ulash
-    cnts, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if image.ndim == 2:
+        image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    elif image.shape[2] == 4:
+        image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
+    ctx: omr_v2.Context = omr_v2.analyze(image)["_ctx"]
+    ink = ctx.masks[1]
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    H, W = image.shape[:2]
 
-    shapes: list[Shape] = []
-    for c in cnts:
-        kind = classify_shape(c)
-        if not kind:
-            continue
-        crops = char_crops(mask, c)
-        text, confs = recognize(crops, model)
-        if text:
-            shapes.append(Shape(kind, text, min(confs), cv2.boundingRect(c), crops, confs))
+    made: dict[int, Shape] = {}
 
-    boxes = [s for s in shapes if s.kind == "box"]
-    items: list[Item] = []
-    used: set[int] = set()
-    for c in sorted((s for s in shapes if s.kind == "circle"), key=lambda s: s.rect[1]):
-        cx, cy = c.rect[0] + c.rect[2] / 2, c.rect[1] + c.rect[3] / 2
-        row = [b for b in boxes if id(b) not in used and abs(b.rect[1] + b.rect[3] / 2 - cy) < 70 and b.rect[0] > cx]
-        best = min(row, key=lambda b: b.rect[0], default=None)
-        if best is not None:
-            used.add(id(best))
-        items.append(Item(c, best))
+    def shape(e) -> Shape:
+        if id(e) in made:
+            return made[id(e)]
+        region, x0, y0, _closed = region_for(ink, e["pts"])
+        text, chars, confs = recognize(split_chars(*read_patch(gray, ctx, region, x0, y0)), model)
+        orig = ctx.to_original(e["pts"])
+        x0, y0 = np.clip(orig.min(0), 0, [W, H])
+        x1, y1 = np.clip(orig.max(0), 0, [W, H])
+        s = Shape(e.get("role", "unassigned"), text, min(confs, default=0.0),
+                  (int(x0), int(y0), int(round(x1 - x0)), int(round(y1 - y0))), chars, confs)
+        made[id(e)] = s
+        return s
 
-    h, w = img.shape[:2]
-    return PageResult(w, h, items, shapes)
+    items = [Item(shape(p), shape(a) if a else None) for p, a in ctx.pairs]
+    shapes = [shape(e) for e in ctx.encl]
+    return PageResult(W, H, items, shapes)
 
 
 def decode_image(data: bytes) -> np.ndarray | None:
-    """JPEG/PNG/WebP baytlarini BGR rasmga (EXIF burilishi hisobga olinadi)."""
-    arr = np.frombuffer(data, np.uint8)
-    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    return img
+    """JPEG/PNG/WebP baytlarini BGR rasmga."""
+    return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
