@@ -1,0 +1,142 @@
+import type {
+  AnswerProblem,
+  AppNotification,
+  BackgroundJob,
+  BadgeDef,
+  ClassDetail,
+  Difficulty,
+  Homework,
+  HomeworkKind,
+  ID,
+  IndividualTaskDraft,
+  JobResultRow,
+  LeaderboardRow,
+  ParentChild,
+  PaymentRecord,
+  PracticeQuestion,
+  Question,
+  QuestionStatus,
+  QuestionVariant,
+  Role,
+  SchoolClass,
+  SearchItem,
+  Skill,
+  Student,
+  StudentHome,
+  StudentProfileData,
+  StudentTask,
+  Subject,
+  Submission,
+  TeacherDashboard,
+  Teacher,
+  Topic,
+  TopicId,
+  TutorMessage,
+  TutorSession,
+  UncertainReviewItem,
+  User,
+} from "../types";
+
+export interface QuestionFilters {
+  subject_id?: Subject;
+  grade?: number;
+  topic_id?: TopicId;
+  skill_id?: ID;
+  status?: QuestionStatus;
+  difficulty?: Difficulty;
+  q?: string;
+}
+
+export interface PublishInput {
+  kind: HomeworkKind;
+  title: string;
+  description: string;
+  subject: Subject;
+  topic_id?: TopicId;
+  class_ids: ID[];
+  student_ids: ID[];
+  deadline: string;
+  problems: AnswerProblem[];
+  variants: boolean;
+}
+
+export interface CheckJobInput {
+  kind: "test" | "control";
+  class_id: ID;
+  title: string;
+  files_by_student: Record<ID, number>;
+  answer_key?: Record<string, string>;
+}
+
+/**
+ * Ekranlar maʼlumotni faqat shu interfeys orqali oladi.
+ * mockApi.ts — hozirgi namunaviy amalga oshirish; httpApi.ts — backend ulanganda.
+ */
+export interface Api {
+  // auth
+  signIn(method: "telegram" | "phone", role: Role): Promise<User>;
+
+  // oʻqituvchi
+  getMe(): Promise<Teacher>;
+  getTeacherDashboard(): Promise<TeacherDashboard>;
+  getClasses(): Promise<SchoolClass[]>;
+  createClass(input: { name: string; subject: Subject; grade: number }): Promise<SchoolClass>;
+  getClassDetail(id: ID): Promise<ClassDetail>;
+  getClassAiSummary(id: ID): Promise<string>;
+  getStudentProfile(id: ID): Promise<StudentProfileData>;
+  getSubmission(id: ID): Promise<Submission>;
+  updateSubmissionScore(id: ID, score: number): Promise<Submission>;
+  draftIndividualTask(studentId: ID, topicId: TopicId, difficulty: Difficulty, count: number): Promise<IndividualTaskDraft>;
+  replaceQuestion(topicId: TopicId, difficulty: Difficulty, exclude: ID[]): Promise<Question>;
+  sendIndividualTask(draft: IndividualTaskDraft, deadline: string): Promise<{ ok: true }>;
+  getClassStudents(classId: ID): Promise<Student[]>;
+
+  // vazifa berish
+  analyzeSource(files: number, topicId?: TopicId): Promise<AnswerProblem[]>;
+  publishHomework(input: PublishInput): Promise<{ homework: Homework; recipients: number; class_names: string[] }>;
+  startCheckJob(input: CheckJobInput): Promise<BackgroundJob>;
+  getJob(id: ID): Promise<BackgroundJob>;
+  getJobs(): Promise<BackgroundJob[]>;
+  fastCheck(id: ID): Promise<BackgroundJob>;
+  getJobResults(id: ID): Promise<JobResultRow[]>;
+
+  // navbat
+  getReviewQueue(): Promise<UncertainReviewItem[]>;
+  reviewItem(id: ID, decision: "correct" | "incorrect"): Promise<{ remaining: number }>;
+  undoReview(item: UncertainReviewItem): Promise<void>;
+
+  // savollar bazasi
+  getTopics(grade?: number): Promise<Topic[]>;
+  getSkills(topicId: TopicId): Promise<Skill[]>;
+  getQuestions(filters: QuestionFilters): Promise<Question[]>;
+  generateVariant(questionId: ID): Promise<QuestionVariant>;
+  generateQuestions(topicId: TopicId, count: number, difficulty: Difficulty): Promise<Question[]>;
+  saveQuestions(questions: Question[]): Promise<{ ok: true }>;
+  updateQuestionStatus(id: ID, status: QuestionStatus): Promise<Question>;
+
+  // profil va tarif
+  getPayments(): Promise<PaymentRecord[]>;
+  pay(plan: string, method: "Click" | "Payme"): Promise<{ ok: true }>;
+  search(q: string): Promise<SearchItem[]>;
+
+  // oʻquvchi
+  getStudentHome(): Promise<StudentHome>;
+  getStudentTasks(): Promise<StudentTask[]>;
+  getStudentTask(id: ID): Promise<StudentTask>;
+  submitTask(id: ID, payload: { pages?: number; answers?: Record<string, string> }): Promise<Submission>;
+  getResult(id: ID): Promise<Submission>;
+  getPractice(mode: "mistakes" | "random" | "exam"): Promise<PracticeQuestion[]>;
+  getBadges(): Promise<BadgeDef[]>;
+  getLeaderboard(): Promise<LeaderboardRow[]>;
+  getTutorSessions(): Promise<TutorSession[]>;
+  sendTutorMessage(sessionId: ID | null, text: string): Promise<{ session_id: ID; reply: TutorMessage }>;
+
+  // ota-ona
+  getParentChildren(): Promise<ParentChild[]>;
+  linkChild(code: string): Promise<{ ok: true }>;
+
+  // bildirishnomalar
+  getNotifications(role: Role): Promise<AppNotification[]>;
+  markNotificationRead(id: ID): Promise<void>;
+  markAllNotificationsRead(role: Role): Promise<void>;
+}

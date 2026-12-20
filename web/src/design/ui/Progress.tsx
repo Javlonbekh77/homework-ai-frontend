@@ -23,7 +23,7 @@ export function ProgressBar({
   const v = Math.max(0, Math.min(1, value));
   return (
     <div
-      className={cn("w-full overflow-hidden rounded-full bg-surface-2", className)}
+      className={cn("w-full overflow-hidden rounded-full bg-surface-3", className)}
       style={{ height }}
       role="progressbar"
       aria-valuemin={0}
@@ -81,7 +81,7 @@ export function ProgressRing({
             </linearGradient>
           </defs>
         )}
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}

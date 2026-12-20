@@ -110,7 +110,7 @@ export function Uchqun({
         {/* ogʻiz */}
         {mood === "happy" && <path d="M52 92 Q60 99 68 92" stroke="#3A1E10" strokeWidth="3" strokeLinecap="round" fill="none" />}
         {mood === "victory" && <path d="M50 90 Q60 104 70 90 Z" fill="#3A1E10" />}
-        {mood === "thinking" && <path d="M54 95 Q60 92 67 95" stroke="#3A1E10" strokeWidth="3" strokeLinecap="round" fill="none" />}
+        {mood === "thinking" && <path d="M54 95 Q61 97 67 93" stroke="#3A1E10" strokeWidth="3" strokeLinecap="round" fill="none" />}
         {mood === "sleepy" && <ellipse cx="60" cy="94" rx="3.5" ry="2.5" fill="#3A1E10" />}
       </motion.g>
 
