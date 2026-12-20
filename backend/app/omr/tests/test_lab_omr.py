@@ -37,12 +37,28 @@ def page_jpeg(seed=3, photo=True):
     return enc.tobytes(), truth
 
 
-def test_disabled_without_password(monkeypatch):
+def test_open_without_password(monkeypatch):
+    """LAB_PASSWORD o'rnatilmagan: lab parolsiz ochiq."""
     monkeypatch.delenv("LAB_PASSWORD", raising=False)
     app = FastAPI()
     app.include_router(lab.router, prefix="/api")
     r = TestClient(app).get("/api/lab/omr/ping")
-    assert r.status_code == 503
+    assert r.status_code == 200
+
+
+def test_test_sheet_reads_pairs(client):
+    from app.omr import testsheet
+
+    page, key, rows = testsheet.make_sheet(4)
+    img, _ = testsheet.photo(page, rows, 4)
+    ok, enc = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    r = client.post("/api/lab/omr/test-sheet", headers={"X-Lab-Password": PW}, files={"image": ("t.jpg", enc.tobytes(), "image/jpeg")})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    got = {p["number"]: p["letter"] for p in body["pairs"]}
+    assert sum(got.get(i + 1) == key[i] for i in range(10)) >= 8
+    p0 = body["pairs"][0]
+    assert all(0 <= v <= 1 for v in p0["box"] + p0["letter_box"])
 
 
 def test_wrong_password_and_lockout(client):

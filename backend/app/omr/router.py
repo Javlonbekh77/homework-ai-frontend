@@ -7,8 +7,11 @@
   GET  /api/lab/omr/real/{n}/thumb  sahifaning kichik surati (faqat parol bilan, "Bu qaysi sahifa?" uchun)
   POST /api/lab/omr/real     asl surat -> tests/real/NN_x.jpg, to'g'ri javoblar -> labels.csv
 
+  POST /api/lab/omr/test-sheet  multipart `image` -> test varag'idagi barcha "son + harf" juftlari
+
 Himoya:
-  * hamma so'rovlar `X-Lab-Password` sarlavhasi bilan; LAB_PASSWORD o'rnatilmagan bo'lsa — 503;
+  * LAB_PASSWORD o'rnatilgan bo'lsa, hamma so'rovlar `X-Lab-Password` sarlavhasi bilan;
+    o'rnatilmagan bo'lsa lab ochiq (parolsiz) ishlaydi;
   * IP bo'yicha: 10 ta xato paroldan keyin 5 daqiqa blok;
   * rasm hajmi OMR_MAX_BYTES (standart 8 MB), o'lchami 40 Mpx gacha;
   * rasmlar va kesmalar hech qanday ochiq URL orqali berilmaydi: o'qilgan sahifa faqat
@@ -35,6 +38,7 @@ from pydantic import BaseModel, Field
 
 from .digits import CLASSES
 from .reader import PageResult, decode_image, read_page
+from .sheet_reader import read_sheet
 
 router = APIRouter(prefix="/lab/omr", tags=["lab-omr"])
 
@@ -66,7 +70,7 @@ _busy = asyncio.Semaphore(int(os.getenv("OMR_CONCURRENCY", "2")))
 async def require_lab(request: Request) -> None:
     expected = os.getenv("LAB_PASSWORD")
     if not expected:
-        raise HTTPException(503, "Lab o'chirilgan: LAB_PASSWORD o'rnatilmagan")
+        return  # parol o'rnatilmagan: lab ochiq
     ip = request.client.host if request.client else "?"
     count, since = _failures.get(ip, (0, 0.0))
     if count >= 10 and time.time() - since < 300:
@@ -105,8 +109,7 @@ async def ping():
     return {"ok": True, "classes": CLASSES, "max_bytes": MAX_BYTES}
 
 
-@router.post("/read", dependencies=[Depends(require_lab)])
-async def read(request: Request, image: UploadFile = File(...)):
+async def _image_bytes(request: Request, image: UploadFile) -> bytes:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_BYTES + 64 * 1024:
         raise HTTPException(413, f"Rasm juda katta (maksimum {MAX_BYTES // (1024 * 1024)} MB)")
@@ -117,7 +120,23 @@ async def read(request: Request, image: UploadFile = File(...)):
         buf += chunk
         if len(buf) > MAX_BYTES:
             raise HTTPException(413, f"Rasm juda katta (maksimum {MAX_BYTES // (1024 * 1024)} MB)")
+    return bytes(buf)
 
+
+@router.post("/test-sheet", dependencies=[Depends(require_lab)])
+async def test_sheet(request: Request, image: UploadFile = File(...)):
+    raw = await _image_bytes(request, image)
+    async with _busy:
+        img = await run_in_threadpool(decode_image, raw)
+        if img is None:
+            raise HTTPException(415, "Rasmni o'qib bo'lmadi (JPEG, PNG yoki WebP yuboring)")
+        result = await run_in_threadpool(read_sheet, img)
+    return result.to_json()
+
+
+@router.post("/read", dependencies=[Depends(require_lab)])
+async def read(request: Request, image: UploadFile = File(...)):
+    buf = await _image_bytes(request, image)
     t0 = time.perf_counter()
     async with _busy:
         img = await run_in_threadpool(decode_image, bytes(buf))

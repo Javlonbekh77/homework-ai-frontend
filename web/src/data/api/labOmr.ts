@@ -47,7 +47,7 @@ export class LabError extends Error {
 
 async function request(path: string, password: string, init: RequestInit = {}, prefix = "/lab/omr"): Promise<Response> {
   const headers = new Headers(init.headers);
-  headers.set("X-Lab-Password", password);
+  if (password) headers.set("X-Lab-Password", password);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   let res: Response;
   try {
@@ -86,7 +86,28 @@ export type LiveFrame = {
   ms: number;
 };
 
+/** Test varagʻidagi bitta "son + harf" jufti (ramkalar 0..1, [x0, y0, x1, y1], asl rasm boʻyicha) */
+export type SheetPair = {
+  number: number | null;
+  number_conf: number;
+  letter: "a" | "b" | "c" | "d";
+  letter_conf: number;
+  letter_scores: Record<string, number>;
+  box: [number, number, number, number];
+  number_box: [number, number, number, number] | null;
+  letter_box: [number, number, number, number];
+  by: "cnn" | "rules";
+};
+
+export type SheetResult = { width: number; height: number; ms: number; pairs: SheetPair[]; lone: [number, number, number, number][] };
+
 export const labOmr = {
+  /** butun test varagʻini oʻqish: sahifadagi barcha juftlar (joylashuvdan qatʼi nazar) */
+  testSheet: (password: string, image: Blob) => {
+    const form = new FormData();
+    form.append("image", image, "sheet.jpg");
+    return call<SheetResult>("/test-sheet", password, { method: "POST", body: form });
+  },
   /** /api/omr/test/read-frame — bitta kamera kadri */
   readFrame: async (password: string, frame: Blob, expectedCount?: number, signal?: AbortSignal) => {
     const form = new FormData();

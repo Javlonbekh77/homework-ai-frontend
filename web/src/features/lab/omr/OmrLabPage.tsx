@@ -13,7 +13,7 @@ import { cn } from "@/design/ui/cn";
 import { LabError, labOmr, type OmrLabel, type OmrRealPage } from "@/data/api/labOmr";
 import { t } from "@/i18n";
 import { CameraCapture } from "./CameraCapture";
-import { LiveTest } from "./LiveTest";
+import { TestSheet } from "./TestSheet";
 import { Segmented } from "@/design/ui/Tabs";
 import { overlap, PageChooser } from "./PageChooser";
 import { useLab, type LabRead } from "./labStore";
@@ -40,6 +40,21 @@ function Gate() {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [probing, setProbing] = useState(true);
+
+  // Serverda parol oʻrnatilmagan boʻlsa, lab ochiq: parol soʻramasdan kiramiz
+  useEffect(() => {
+    let alive = true;
+    labOmr
+      .ping("")
+      .then(() => alive && setPassword(""))
+      .catch(() => alive && setProbing(false));
+    return () => {
+      alive = false;
+    };
+  }, [setPassword]);
+
+  if (probing) return <div className="min-h-dvh" aria-busy />;
 
   const submit = async () => {
     if (!value) return;
@@ -132,7 +147,7 @@ export default function OmrLabPage() {
     return () => meta.remove();
   }, []);
 
-  if (!password) return <Gate />;
+  if (password === null) return <Gate />;
 
   const active = reads.find((r) => r.id === activeId) ?? null;
   const th = threshold / 100;
@@ -235,9 +250,11 @@ export default function OmrLabPage() {
                 <span className="hidden sm:inline">{u.newPhoto}</span>
               </Button>
             )}
-            <Button size="sm" variant="ghost" aria-label={u.logout} icon={<LogOut className="size-4" />} onClick={() => setPassword(null)}>
-              <span className="hidden sm:inline">{u.logout}</span>
-            </Button>
+            {password !== "" && (
+              <Button size="sm" variant="ghost" aria-label={u.logout} icon={<LogOut className="size-4" />} onClick={() => setPassword(null)}>
+                <span className="hidden sm:inline">{u.logout}</span>
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -257,7 +274,7 @@ export default function OmrLabPage() {
         </div>
 
         {mode === "test" ? (
-          <LiveTest password={password} onUnauthorized={unauthorized} />
+          <TestSheet password={password} onUnauthorized={unauthorized} />
         ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* chap: kamera yoki natija */}

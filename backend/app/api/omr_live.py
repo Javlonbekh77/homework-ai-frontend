@@ -4,7 +4,7 @@
   POST /api/omr/test/results      tasdiqlangan natija (test, o'quvchi, javoblar, tuzatishlar, baho)
 
 Himoya (hozircha lab bilan bir xil):
-  * `X-Lab-Password` sarlavhasi (LAB_PASSWORD; o'rnatilmagan bo'lsa 503);
+  * LAB_PASSWORD o'rnatilgan bo'lsa `X-Lab-Password` sarlavhasi (o'rnatilmagan bo'lsa ochiq);
   * bitta mijozga soniyasiga 5 ta kadrdan ko'p emas (429);
   * kadr 2 MB gacha (413); kadr diskka yozilmaydi va hech qanday URL orqali berilmaydi.
 Natijalar OMR_LIVE_RESULTS JSON fayliga yoziladi (keyin Firestore).
