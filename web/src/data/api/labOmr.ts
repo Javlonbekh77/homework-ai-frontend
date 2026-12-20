@@ -32,6 +32,10 @@ export type OmrSamplesResult = {
   skipped: { index: number; field?: string; reason: string }[];
 };
 
+export type OmrLabel = { misol: string; javob: string };
+export type OmrRealPage = { page: number; files: string[]; labels: OmrLabel[] };
+export type OmrRealSaved = { page: number; file: string; added: number; updated: number; labels_on_page: number };
+
 export class LabError extends Error {
   constructor(
     message: string,
@@ -41,7 +45,7 @@ export class LabError extends Error {
   }
 }
 
-async function call<T>(path: string, password: string, init: RequestInit = {}): Promise<T> {
+async function request(path: string, password: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("X-Lab-Password", password);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -53,9 +57,15 @@ async function call<T>(path: string, password: string, init: RequestInit = {}): 
   }
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new LabError(typeof data?.detail === "string" ? data.detail : `HTTP ${res.status}`, res.status);
+    const detail = data?.detail;
+    const text = typeof detail === "string" ? detail : Array.isArray(detail) ? "Notoʻgʻri qiymat" : `HTTP ${res.status}`;
+    throw new LabError(text, res.status);
   }
-  return (await res.json()) as T;
+  return res;
+}
+
+async function call<T>(path: string, password: string, init: RequestInit = {}): Promise<T> {
+  return (await (await request(path, password, init)).json()) as T;
 }
 
 export const labOmr = {
@@ -65,8 +75,15 @@ export const labOmr = {
     form.append("image", image, "page.jpg");
     return call<OmrResult>("/read", password, { method: "POST", body: form });
   },
-  saveSamples: (password: string, readId: string, items: { index: number; answer: string }[]) =>
+  saveSamples: (password: string, readId: string, items: { index: number; answer?: string; problem?: string }[]) =>
     call<OmrSamplesResult>("/samples", password, { method: "POST", body: JSON.stringify({ read_id: readId, items }) }),
+  /** eval toʻplamidagi sahifalar (backend/app/omr/tests/real) */
+  realList: (password: string) => call<{ pages: OmrRealPage[] }>("/real", password),
+  /** sahifaning kichik surati — parol bilan olinadi, object URL qaytadi */
+  realThumb: async (password: string, page: number) => URL.createObjectURL(await (await request(`/real/${page}/thumb`, password)).blob()),
+  /** asl suratni eval toʻplamiga saqlash; page = null — yangi sahifa */
+  saveReal: (password: string, readId: string, page: number | null, labels: OmrLabel[]) =>
+    call<OmrRealSaved>("/real", password, { method: "POST", body: JSON.stringify({ read_id: readId, page, labels }) }),
 };
 
 /** Javoblarni solishtirish uchun: boʻshliqlar va turli minus belgilarini bir xillashtirish */

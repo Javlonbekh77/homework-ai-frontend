@@ -10,10 +10,11 @@ import { Skeleton } from "@/design/ui/Skeleton";
 import { Slider } from "@/design/ui/Slider";
 import { toast } from "@/design/ui/Toast";
 import { cn } from "@/design/ui/cn";
-import { LabError, labOmr } from "@/data/api/labOmr";
+import { LabError, labOmr, type OmrLabel, type OmrRealPage } from "@/data/api/labOmr";
 import { t } from "@/i18n";
 import { CameraCapture } from "./CameraCapture";
-import { useLab } from "./labStore";
+import { overlap, PageChooser } from "./PageChooser";
+import { useLab, type LabRead } from "./labStore";
 import { ResultOverlay, ResultTable } from "./ResultView";
 import { pct, readStats, sessionStats } from "./stats";
 
@@ -113,6 +114,7 @@ export default function OmrLabPage() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<{ blob: Blob; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [choose, setChoose] = useState<{ candidates: OmrRealPage[]; nextPage: number; labels: OmrLabel[] } | null>(null);
 
   useEffect(() => {
     document.title = `${u.title} — SmartCheck`;
@@ -133,7 +135,17 @@ export default function OmrLabPage() {
     setFailed(null);
     try {
       const result = await labOmr.read(password, blob);
-      addRead({ id: result.read_id, imageUrl: URL.createObjectURL(blob), result, truths: {}, saved: false, at: Date.now() });
+      addRead({
+        id: result.read_id,
+        imageUrl: URL.createObjectURL(blob),
+        result,
+        truths: {},
+        problems: {},
+        extras: [],
+        realFile: null,
+        saved: false,
+        at: Date.now(),
+      });
     } catch (e) {
       if (e instanceof LabError && e.status === 401) {
         setPassword(null);
@@ -146,18 +158,50 @@ export default function OmrLabPage() {
     }
   };
 
+  /** Saqlash: 1) belgi kesmalari (qayta oʻqitish uchun), 2) asl surat va javoblar eval toʻplamiga */
   const save = async () => {
     if (!active) return;
-    const items = Object.entries(active.truths)
-      .filter(([, v]) => v.trim() !== "")
-      .map(([i, v]) => ({ index: Number(i), answer: v.trim().replace(/[−–—]/g, "-") }));
-    if (!items.length) return toast.info(u.saveNothing);
+    const labels = labelsOf(active);
+    if (typeof labels === "string") return toast.error(labels);
+    if (!labels.length) return toast.info(u.saveNothing);
+    if (active.realFile) return void commit(active, null, labels);
     setSaving(true);
     try {
-      const res = await labOmr.saveSamples(password, active.id, items);
-      markSaved(active.id);
-      toast.success(u.saveDone(res.saved_chars, res.saved_fields), {
-        body: res.skipped.length ? `${u.saveSkipped(res.skipped.length)}: ${res.skipped.map((s) => `#${s.index + 1} — ${s.reason}`).join("; ")}` : undefined,
+      const { pages } = await labOmr.realList(password);
+      const misols = labels.map((l) => l.misol);
+      const candidates = pages
+        .map((p) => ({ p, score: overlap(misols, p) }))
+        .filter((x) => x.score >= 0.5)
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.p);
+      const nextPage = Math.max(0, ...pages.map((p) => p.page)) + 1;
+      if (candidates.length) setChoose({ candidates, nextPage, labels });
+      else await commit(active, null, labels);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const commit = async (read: LabRead, page: number | null, labels: OmrLabel[]) => {
+    setChoose(null);
+    setSaving(true);
+    try {
+      const items = read.result.items
+        .map((it, i) => {
+          const answer = read.truths[i]?.trim().replace(/[−–—]/g, "-");
+          const problem = (read.problems[i] ?? it.problem).trim();
+          return { index: i, ...(answer ? { answer } : {}), ...(read.problems[i] !== undefined ? { problem } : {}) };
+        })
+        .filter((x) => x.answer !== undefined || x.problem !== undefined);
+      // belgi kesmalari — xato boʻlsa ham asosiy saqlash davom etadi
+      const samples = items.length ? await labOmr.saveSamples(password, read.id, items).catch(() => null) : null;
+      const wasSaved = read.realFile;
+      const res = await labOmr.saveReal(password, read.id, page, labels);
+      markSaved(read.id, res.file);
+      toast.success(wasSaved ? u.realUpdated(res.file, res.added, res.updated) : u.realSaved(res.file, res.added, res.updated), {
+        body: samples ? u.saveDone(samples.saved_chars, samples.saved_fields) : undefined,
       });
     } catch (e) {
       toast.error(e instanceof LabError && e.status === 404 ? u.expired : errorText(e));
@@ -304,6 +348,43 @@ export default function OmrLabPage() {
           </aside>
         </div>
       </main>
+      <PageChooser
+        open={choose !== null}
+        password={password}
+        candidates={choose?.candidates ?? []}
+        nextPage={choose?.nextPage ?? 1}
+        onPick={(page) => active && choose && void commit(active, page, choose.labels)}
+        onClose={() => setChoose(null)}
+      />
     </div>
   );
+}
+
+const NUM = /^-?\d{1,6}$/;
+const clean = (v: string) => v.trim().replace(/\s+/g, "").replace(/[−–—]/g, "-");
+
+/** Eval uchun javoblar: (misol, javob). Toʻgʻri javobi kiritilgan misollar va qoʻlda qoʻshilganlar.
+ *  Xato boʻlsa — matn qaytadi. */
+function labelsOf(read: LabRead): OmrLabel[] | string {
+  const out: OmrLabel[] = [];
+  read.result.items.forEach((it, i) => {
+    const javob = clean(read.truths[i] ?? "");
+    if (!javob) return;
+    out.push({ misol: clean(read.problems[i] ?? it.problem), javob });
+  });
+  read.extras.forEach((r) => {
+    const misol = clean(r.misol);
+    const javob = clean(r.javob);
+    if (misol || javob) out.push({ misol, javob });
+  });
+  for (const l of out) {
+    if (!NUM.test(l.misol)) return u.badNumber(`${u.colProblem} “${l.misol}”`);
+    if (!NUM.test(l.javob)) return u.badNumber(`${u.problemN(l.misol)}`);
+  }
+  const seen = new Set<string>();
+  for (const l of out) {
+    if (seen.has(l.misol)) return u.duplicate(l.misol);
+    seen.add(l.misol);
+  }
+  return out;
 }

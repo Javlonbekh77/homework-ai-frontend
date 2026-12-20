@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Eraser } from "lucide-react";
+import { Check, CheckCheck, Eraser, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/design/ui/Badge";
 import { Button } from "@/design/ui/Button";
 import { cn } from "@/design/ui/cn";
@@ -66,6 +66,7 @@ export function ResultOverlay({ read, threshold }: { read: LabRead; threshold: n
 export function ResultTable({ read, threshold }: { read: LabRead; threshold: number }) {
   const setTruth = useLab((s) => s.setTruth);
   const setTruths = useLab((s) => s.setTruths);
+  const setProblem = useLab((s) => s.setProblem);
   const items = read.result.items;
 
   const fillAll = () => {
@@ -90,7 +91,7 @@ export function ResultTable({ read, threshold }: { read: LabRead; threshold: num
         <table className="w-full min-w-[520px] text-sm">
           <thead className="bg-surface-2 text-left text-xs text-muted">
             <tr>
-              <th className="px-3 py-2.5 font-semibold">{u.colProblem}</th>
+              <th className="px-3 py-2.5 font-semibold" title={u.colProblemHint}>{u.colProblem}</th>
               <th className="px-3 py-2.5 font-semibold">{u.colRead}</th>
               <th className="px-3 py-2.5 font-semibold">{u.colConf}</th>
               <th className="px-3 py-2.5 font-semibold">{u.colTruth}</th>
@@ -106,8 +107,19 @@ export function ResultTable({ read, threshold }: { read: LabRead; threshold: num
               return (
                 <tr key={i} className={cn("border-t border-border", low && "bg-gold-soft/40")}>
                   <td className="px-3 py-2">
-                    <span className="font-display font-semibold">{it.problem}</span>
-                    <span className="ml-1.5 text-xs text-muted tnum">{pctText(it.problem_conf)}</span>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        value={read.problems[i] ?? it.problem}
+                        onChange={(e) => setProblem(read.id, i, e.target.value)}
+                        inputMode="numeric"
+                        aria-label={`${u.colProblem} ${i + 1}: ${u.colProblemHint}`}
+                        className={cn(
+                          "h-11 w-16 rounded-[12px] border bg-surface px-2.5 font-display font-semibold tnum focus:outline-none focus:ring-4 focus:ring-primary/15",
+                          read.problems[i] !== undefined && read.problems[i] !== it.problem ? "border-ember" : "border-border",
+                        )}
+                      />
+                      <span className="text-xs text-muted tnum">{pctText(it.problem_conf)}</span>
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     {it.answer !== null ? (
@@ -151,6 +163,42 @@ export function ResultTable({ read, threshold }: { read: LabRead; threshold: num
           </tbody>
         </table>
       </div>
+      <Extras read={read} />
+    </div>
+  );
+}
+
+/** Suratda bor, lekin topilmagan misollar — eval uchun qoʻlda qoʻshiladi */
+function Extras({ read }: { read: LabRead }) {
+  const setExtras = useLab((s) => s.setExtras);
+  const rows = read.extras;
+  const put = (k: number, field: "misol" | "javob", value: string) => setExtras(read.id, rows.map((r, j) => (j === k ? { ...r, [field]: value } : r)));
+  const field = "h-11 w-20 rounded-[12px] border border-border bg-surface px-2.5 font-display font-semibold tnum focus:outline-none focus:ring-4 focus:ring-primary/15";
+  return (
+    <div className="mt-4 rounded-[16px] border border-dashed border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold">{u.extrasTitle}</p>
+          <p className="text-xs text-muted">{u.extrasHint}</p>
+        </div>
+        <Button size="sm" variant="soft" icon={<Plus className="size-4" />} onClick={() => setExtras(read.id, [...rows, { misol: "", javob: "" }])}>
+          {u.addExtra}
+        </Button>
+      </div>
+      {rows.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {rows.map((r, k) => (
+            <li key={k} className="flex items-center gap-2">
+              <input value={r.misol} onChange={(e) => put(k, "misol", e.target.value)} inputMode="numeric" placeholder={u.extraMisol} aria-label={`${u.extraMisol} ${k + 1}`} className={field} />
+              <span className="text-muted" aria-hidden>→</span>
+              <input value={r.javob} onChange={(e) => put(k, "javob", e.target.value)} inputMode="numeric" placeholder={u.extraJavob} aria-label={`${u.extraJavob} ${k + 1}`} className={field} />
+              <Button size="icon" variant="ghost" aria-label={`${u.removeExtra} ${k + 1}`} onClick={() => setExtras(read.id, rows.filter((_, j) => j !== k))}>
+                <Trash2 className="size-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

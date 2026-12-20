@@ -6,7 +6,10 @@ export type LabRead = {
   id: string; // read_id
   imageUrl: string; // object URL — faqat shu tabda, serverga qayta yuborilmaydi
   result: OmrResult;
-  truths: Record<number, string>;
+  truths: Record<number, string>; // toʻgʻri javob (index boʻyicha)
+  problems: Record<number, string>; // tuzatilgan misol raqami (kiritilmasa — oʻqilgani)
+  extras: { misol: string; javob: string }[]; // topilmagan misollar (qoʻlda qoʻshilgan)
+  realFile: string | null; // eval toʻplamiga saqlangan fayl (01_a.jpg)
   saved: boolean;
   at: number;
 };
@@ -21,7 +24,9 @@ type LabState = {
   setActive: (id: string | null) => void;
   setTruth: (id: string, index: number, value: string) => void;
   setTruths: (id: string, truths: Record<number, string>) => void;
-  markSaved: (id: string) => void;
+  markSaved: (id: string, realFile?: string) => void;
+  setProblem: (id: string, index: number, value: string) => void;
+  setExtras: (id: string, extras: LabRead["extras"]) => void;
   setThreshold: (v: number) => void;
 };
 
@@ -42,6 +47,10 @@ export const useLab = create<LabState>((set) => ({
   setTruth: (id, index, value) =>
     set((s) => ({ reads: s.reads.map((r) => (r.id === id ? { ...r, saved: false, truths: { ...r.truths, [index]: value } } : r)) })),
   setTruths: (id, truths) => set((s) => ({ reads: s.reads.map((r) => (r.id === id ? { ...r, saved: false, truths } : r)) })),
-  markSaved: (id) => set((s) => ({ reads: s.reads.map((r) => (r.id === id ? { ...r, saved: true } : r)) })),
+  markSaved: (id, realFile) =>
+    set((s) => ({ reads: s.reads.map((r) => (r.id === id ? { ...r, saved: true, realFile: realFile ?? r.realFile } : r)) })),
+  setProblem: (id, index, value) =>
+    set((s) => ({ reads: s.reads.map((r) => (r.id === id ? { ...r, saved: false, problems: { ...r.problems, [index]: value } } : r)) })),
+  setExtras: (id, extras) => set((s) => ({ reads: s.reads.map((r) => (r.id === id ? { ...r, saved: false, extras } : r)) })),
   setThreshold: (threshold) => set({ threshold }),
 }));
