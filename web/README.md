@@ -69,6 +69,10 @@ npx wrangler pages deploy dist --project-name smartcheck-web
 - SPA yoʻnalishlari: `dist/` da `404.html` yoʻq, shuning uchun Pages barcha nomaʼlum yoʻllarga `index.html` ni qaytaradi (SPA rejimi) — `_redirects` kerak emas.
 - `public/_headers`: `assets/` va `fonts/` bir yilga keshlanadi (nomlarida hash/versiya bor), `sw.js` va `index.html` — keshlanmaydi, shunda yangi versiya darhol keladi va foydalanuvchiga “Yangilash” oynasi chiqadi.
 
+## Vercel’ga deploy
+
+`vercel.json` tayyor (Vite, `dist`, SPA yoʻnalishlari, kesh sarlavhalari). Vercel’da **Add New → Project → repo’ni tanlang**. Agar repo ildizi shu papka boʻlsa — hech narsa sozlash shart emas; agar butun monorepo boʻlsa, **Root Directory = `web`** qiling. Backend uchun `VITE_API_BASE_URL` ni Environment Variables’ga qoʻshing.
+
 ## Backendni ulash
 
 1. `src/data/api/httpApi.ts` da `createHttpApi()` ni `Api` interfeysining hamma metodlari bilan toʻldiring. `http()` yordamchisi tayyor: `VITE_API_BASE_URL` (standart `/api`), JSON/FormData, `x-user-id` sarlavhasi va xato matnini (`detail`) chiqarish.
