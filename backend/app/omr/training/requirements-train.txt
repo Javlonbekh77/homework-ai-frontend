@@ -1,0 +1,8 @@
+# Faqat modelni qayta o'qitish uchun (backend ishlashi uchun kerak emas)
+torch>=2.6
+torchvision>=0.21
+onnx>=1.17
+scikit-learn>=1.5
+opencv-python-headless>=4.10
+numpy>=1.26
+onnxruntime>=1.20
