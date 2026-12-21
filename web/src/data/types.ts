@@ -429,3 +429,29 @@ export interface SearchItem {
   subtitle: string;
   href: string;
 }
+
+// ----- Test blanki (OMR) -----
+export type OmrIdMode = "named" | "shared";
+export type OmrPaper = "A4" | "A5";
+export type OmrPerSheet = 1 | 2 | 4;
+
+/** Doirachali test blanki. Kalit har bir test varianti uchun alohida: "ACDB-…" ("-" = hali kiritilmagan) */
+export interface OmrTest {
+  id: ID; // QR-kodga yoziladigan qisqa ID
+  title: string;
+  class_id: ID;
+  class_name: string;
+  subject: Subject;
+  questions: number; // 5–50
+  options: number; // 2–5
+  variants: number; // 1–4 (1 = variantsiz)
+  keys: string[];
+  id_mode: OmrIdMode;
+  paper: OmrPaper;
+  per_sheet: OmrPerSheet;
+  shared_copies: number; // umumiy blankda nechta nusxa
+  created_at: ISODate;
+  updated_at: ISODate;
+}
+
+export type OmrTestInput = Omit<OmrTest, "id" | "class_name" | "created_at" | "updated_at"> & { id?: ID };

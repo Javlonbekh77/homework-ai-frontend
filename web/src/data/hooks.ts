@@ -17,6 +17,8 @@ export const qk = {
   notifications: (r: Role) => ["notifications", r] as const,
   studentHome: ["studentHome"] as const,
   studentTasks: ["studentTasks"] as const,
+  omrTests: ["omrTests"] as const,
+  omrTest: (id: ID) => ["omrTest", id] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: qk.me, queryFn: api.getMe });
@@ -44,3 +46,6 @@ export function useTopicName() {
   const { data } = useTopics();
   return (id: string | null | undefined) => data?.find((tp) => tp.id === id)?.name ?? "";
 }
+
+export const useOmrTests = () => useQuery({ queryKey: qk.omrTests, queryFn: api.getOmrTests });
+export const useOmrTest = (id: ID | undefined) => useQuery({ queryKey: qk.omrTest(id ?? ""), queryFn: () => api.getOmrTest(id!), enabled: !!id });

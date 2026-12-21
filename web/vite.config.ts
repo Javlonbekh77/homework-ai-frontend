@@ -5,6 +5,8 @@ import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 
 export default defineConfig({
+  // pdf-lib faqat tugma bosilganda yuklanadi: oldindan tayyorlanmasa dev server sahifani qayta yuklaydi
+  optimizeDeps: { include: ["pdf-lib", "qrcode"] },
   server: {
     // Dev: /api -> lokal backend (telefondan cloudflared tunnel orqali bitta HTTPS manzil yetadi)
     proxy: { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true } },

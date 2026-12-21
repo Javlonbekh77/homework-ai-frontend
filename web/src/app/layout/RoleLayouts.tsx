@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
-import { BookOpenCheck, Dumbbell, Home, Library, ListChecks, MessageCircleHeart, NotebookPen, Upload, UserRound, Users } from "lucide-react";
+import { BookOpenCheck, ClipboardList, Dumbbell, Home, Library, ListChecks, MessageCircleHeart, NotebookPen, Upload, UserRound, Users } from "lucide-react";
 import { AppShell, type NavItem } from "./AppShell";
 import { useReviewQueue } from "@/data/hooks";
 import { useUi } from "@/app/store";
@@ -25,11 +25,12 @@ export function TeacherLayout() {
     { to: "/teacher/classes", label: t.nav.classes, icon: Users },
     { to: "/teacher/assign", label: t.nav.assign, icon: NotebookPen, center: true },
     { to: "/teacher/review", label: t.nav.review, icon: BookOpenCheck, badge: queue?.length },
+    { to: "/teacher/tests", label: t.nav.tests, icon: ClipboardList },
     { to: "/teacher/bank", label: t.nav.bank, icon: Library },
     { to: "/teacher/profile", label: t.nav.profile, icon: UserRound },
   ];
   // telefonda pastki menyu 5 ta element: Bosh · Sinflar · Vazifa berish · Savollar bazasi · Profil
-  return <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/review")} userName="Dilnoza Karimova" profileHref="/teacher/profile" />;
+  return <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/review" && i.to !== "/teacher/tests")} userName="Dilnoza Karimova" profileHref="/teacher/profile" />;
 }
 
 export function StudentLayout() {

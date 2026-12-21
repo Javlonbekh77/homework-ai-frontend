@@ -13,6 +13,7 @@ import type {
   TeacherDashboard,
   TopicId,
   TutorSession,
+  OmrTest,
 } from "../types";
 import { classes, className, DAY, iso, madina, NOW, rng, studentById, students, teacher, parentUser } from "../mock/people";
 import { skills, topicName, topics, TOPIC_IDS } from "../mock/topics";
@@ -29,6 +30,24 @@ function delay<T>(value: T, min = 300, max = 800): Promise<T> {
   return new Promise((res) => setTimeout(() => res(structuredClone(value)), ms));
 }
 
+// Test blanklari sahifa yangilansa ham yo'qolmasin (QR'dagi test ID chop etilgan blanklarda qoladi)
+const OMR_KEY = "smartcheck.mock.omrTests";
+function loadOmrTests(): OmrTest[] | null {
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(OMR_KEY);
+    return raw ? (JSON.parse(raw) as OmrTest[]) : null;
+  } catch {
+    return null;
+  }
+}
+function persistOmrTests() {
+  try {
+    localStorage.setItem(OMR_KEY, JSON.stringify(state.omrTests));
+  } catch {
+    /* xotira to'la yoki yopiq: mock uchun muhim emas */
+  }
+}
+
 // ----- ichki holat (sessiya davomida) -----
 const state = {
   classes: [...classes],
@@ -41,7 +60,34 @@ const state = {
   scoreOverrides: new Map<string, number>(),
   newSubmissions: new Map<string, Submission>(),
   homeworks: [...homeworks],
+  omrTests: loadOmrTests() ?? [
+    {
+      id: "K7P2QX",
+      title: "Algebra: kasrlar",
+      class_id: "c-8b",
+      class_name: "8-B",
+      subject: "Matematika",
+      questions: 20,
+      options: 4,
+      variants: 2,
+      keys: ["ACDBBCACABDBCADBACDA", "BDACCADBDCABDCBADBCA"],
+      id_mode: "named",
+      paper: "A4",
+      per_sheet: 2,
+      shared_copies: 27,
+      created_at: iso(-2 * DAY),
+      updated_at: iso(-2 * DAY),
+    },
+  ] as OmrTest[],
 };
+
+/** QR-kodga sig'adigan qisqa test ID (6 belgi, chalkash 0/O, 1/I yo'q) */
+function omrId(): string {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 6; i++) s += abc[Math.floor(Math.random() * abc.length)];
+  return state.omrTests.some((t) => t.id === s) ? omrId() : s;
+}
 
 const jobStart = new Map<string, number>();
 
@@ -483,6 +529,22 @@ export const mockApi: Api = {
       if (n.role === role) n.read = true;
     });
     await delay(null, 100, 200);
+  },
+  // ----- test blanklari -----
+  getOmrTests: () => delay([...state.omrTests].sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+  async getOmrTest(id) {
+    const t = state.omrTests.find((x) => x.id === id);
+    if (!t) throw new Error("Test topilmadi");
+    return delay(t);
+  },
+  async saveOmrTest(input) {
+    const cls = state.classes.find((c) => c.id === input.class_id);
+    const now = new Date().toISOString();
+    const prev = input.id ? state.omrTests.find((x) => x.id === input.id) : undefined;
+    const t: OmrTest = { ...input, id: prev?.id ?? omrId(), class_name: cls?.name ?? "", created_at: prev?.created_at ?? now, updated_at: now };
+    state.omrTests = prev ? state.omrTests.map((x) => (x.id === t.id ? t : x)) : [t, ...state.omrTests];
+    persistOmrTests();
+    return delay(t, 200, 400);
   },
 };
 

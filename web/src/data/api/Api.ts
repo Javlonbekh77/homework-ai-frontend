@@ -1,4 +1,4 @@
-import type {
+import type { OmrTest, OmrTestInput,
   AnswerProblem,
   AppNotification,
   BackgroundJob,
@@ -139,4 +139,9 @@ export interface Api {
   getNotifications(role: Role): Promise<AppNotification[]>;
   markNotificationRead(id: ID): Promise<void>;
   markAllNotificationsRead(role: Role): Promise<void>;
+
+  // test blanklari (OMR)
+  getOmrTests(): Promise<OmrTest[]>;
+  getOmrTest(id: ID): Promise<OmrTest>;
+  saveOmrTest(input: OmrTestInput): Promise<OmrTest>;
 }

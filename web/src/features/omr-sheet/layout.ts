@@ -36,7 +36,7 @@ export const V1 = {
   contentLeft: 0.06,
   contentRight: 0.94,
   headerTop: 0.115,
-  qrSize: 0.15,
+  qrSize: 0.165,
   titleY: 0.15,
   nameY: 0.205,
   dividerY: 0.285,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ImagePlus, Wand2, Keyboard } from "lucide-react";
+import { Check, ClipboardList, ImagePlus, Wand2, Keyboard } from "lucide-react";
 import { api } from "@/data/api";
 import { useClasses } from "@/data/hooks";
 import type { HomeworkKind } from "@/data/types";
@@ -182,6 +182,18 @@ export function CheckFlow({ kind, onExit }: { kind: Exclude<HomeworkKind, "homew
 
   return (
     <div>
+      {kind === "test" && step === 0 && (
+        <Card className="mb-5 flex flex-wrap items-center gap-4 p-4">
+          <div className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-info-soft text-info-ink">
+            <ClipboardList className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">{t.sheets.wizardTitle}</div>
+            <p className="text-sm text-muted">{t.sheets.wizardBody}</p>
+          </div>
+          <Button variant="secondary" onClick={() => nav(`/teacher/tests/new${s.checkClassId ? `?class=${s.checkClassId}` : ""}`)}>{t.sheets.create}</Button>
+        </Card>
+      )}
       <ol className="mb-6 flex gap-1.5 overflow-x-auto" aria-label={w.title}>
         {w.checkSteps.slice(0, 3).map((st, i) => (
           <li key={st} className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold", i === step ? "bg-text text-bg" : i < step ? "bg-success-soft text-success-ink" : "bg-surface-2 text-muted")} aria-current={i === step ? "step" : undefined}>
