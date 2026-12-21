@@ -4,6 +4,24 @@
  */
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "/api";
+const API_KEY = "smartcheck.omrApi";
+
+/**
+ * Skaner backend manzili. Sayt (Vercel) faqat frontend: OpenCV backend boshqa joyda ishlaydi.
+ * Tartib: VITE_OMR_API_URL -> sahifa manzilidagi `?api=https://…` (eslab qolinadi; `?api=off` — oʻchirish) -> /api.
+ */
+export function omrApiBase(): string {
+  const env = (import.meta.env.VITE_OMR_API_URL as string | undefined)?.replace(/\/$/, "");
+  if (env) return env;
+  try {
+    const p = new URLSearchParams(window.location.search).get("api");
+    if (p === "off") localStorage.removeItem(API_KEY);
+    else if (p && /^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(p)) localStorage.setItem(API_KEY, `${p.replace(/\/$/, "")}/api`);
+    return localStorage.getItem(API_KEY) ?? BASE;
+  } catch {
+    return BASE;
+  }
+}
 
 export type SheetMeta = { v: number; t: string; q: number; o: number; var: number; s: string | null; id: 0 | 1 };
 export type AnswerStatus = "single" | "blank" | "multiple" | "unclear";
@@ -50,7 +68,7 @@ export async function readSheetFrame(frame: Blob, metaHint: SheetMeta | null, si
   if (metaHint) fd.append("meta_hint", JSON.stringify(metaHint));
   let res: Response;
   try {
-    res = await fetch(`${BASE}/omr/sheet/read-frame`, { method: "POST", body: fd, signal });
+    res = await fetch(`${omrApiBase()}/omr/sheet/read-frame`, { method: "POST", body: fd, signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new SheetScanError("network", 0);
