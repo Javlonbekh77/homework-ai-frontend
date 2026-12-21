@@ -1,7 +1,7 @@
 /** Test sozlamalaridan chop etiladigan blanklar ro'yxati */
 import type { OmrTest, Student } from "@/data/types";
 import type { BlankContent } from "./drawing";
-import { OPTION_LETTERS } from "./layout";
+import { CURRENT_VERSION, OPTION_LETTERS } from "./layout";
 
 export type BlankSettings = Pick<OmrTest, "id" | "title" | "class_name" | "subject" | "questions" | "options" | "variants" | "id_mode" | "shared_copies">;
 
@@ -17,13 +17,13 @@ export function makeBlanks(s: BlankSettings, students: Student[]): BlankContent[
     return students.map((st, i) => ({
       ...base,
       studentName: st.full_name,
-      meta: { v: 1, t: s.id, q: s.questions, o: s.options, var: variantOf(i), s: st.id, id: 0 as const },
+      meta: { v: CURRENT_VERSION, t: s.id, q: s.questions, o: s.options, var: variantOf(i), s: st.id, id: 0 as const },
     }));
   }
   return Array.from({ length: Math.max(1, s.shared_copies) }, (_, i) => ({
     ...base,
     studentName: null,
-    meta: { v: 1, t: s.id, q: s.questions, o: s.options, var: variantOf(i), s: null, id: 1 as const },
+    meta: { v: CURRENT_VERSION, t: s.id, q: s.questions, o: s.options, var: variantOf(i), s: null, id: 1 as const },
   }));
 }
 

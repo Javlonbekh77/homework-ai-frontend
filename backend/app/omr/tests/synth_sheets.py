@@ -58,7 +58,9 @@ def page_plan(paper: str, per: int, shrink: float = 1.0):
     return pw, ph, cells
 
 
-def question_limit(bw_mm: float) -> int:
+def question_limit(bw_mm: float, v: int = SL.CURRENT_VERSION) -> int:
+    if v == 2:
+        return 50 if bw_mm >= 95 else 0
     return 50 if bw_mm >= 190 else 30 if bw_mm >= 135 else 20 if bw_mm >= 95 else 0
 
 
@@ -82,7 +84,7 @@ def blank_content(cfg: Config, i: int) -> dict:
     var = (i % cfg.variants) + 1 if cfg.variants > 1 else 0
     named = cfg.id == 0
     return {
-        "meta": {"v": 1, "t": "SYN" + hashlib.md5(cfg.name.encode()).hexdigest()[:3].upper(), "q": cfg.q, "o": cfg.o, "var": var, "s": f"s{i + 1:02d}" if named else None, "id": cfg.id},
+        "meta": {"v": SL.CURRENT_VERSION, "t": "SYN" + hashlib.md5(cfg.name.encode()).hexdigest()[:3].upper(), "q": cfg.q, "o": cfg.o, "var": var, "s": f"s{i + 1:02d}" if named else None, "id": cfg.id},
         "title": "Sinov testi",
         "className": "8-B",
         "subject": "Matematika",
@@ -187,7 +189,7 @@ LETTERS = "ABCDE"
 
 def fill_answers(img, rng, cfg: Config, cell, px_per_mm, hard: bool):
     """Bitta blankni bo'yaydi va kutilgan natijani qaytaradi."""
-    l = SL.sheet_layout(1, cfg.q, cfg.o, 0, cfg.id)
+    l = SL.sheet_layout(SL.CURRENT_VERSION, cfg.q, cfg.o, 0, cfg.id)
     x0, y0, bw = cell
     tool = "pen" if rng.random() < 0.6 else "pencil"
 
@@ -340,7 +342,7 @@ def random_config(rng) -> tuple[Config, float]:
         q = int(rng.integers(5, limit + 1))
         o = int(rng.integers(2, 6))
         id_ = int(rng.random() < 0.4)
-        l = SL.sheet_layout(1, q, o, 0, id_)
+        l = SL.sheet_layout(SL.CURRENT_VERSION, q, o, 0, id_)
         if SL.min_bubble_diameter_mm(l, cells[0][2]) < SL.MIN_BUBBLE_MM:
             continue
         return Config(paper, per, q, o, id_, int(rng.integers(1, 3))), shrink
@@ -410,7 +412,7 @@ def make_sample(rng, cfg: Config, shrink: float, pdf: Path, *, frac=None, hard=N
 
 def expected_bubble_px(meta: dict, corners: np.ndarray) -> float:
     """Kadrdagi doiracha diametri (eng siqilgan yo'nalish bo'yicha), piksel."""
-    l = SL.sheet_layout(1, meta["q"], meta["o"], meta["var"], 0 if meta["s"] else 1)
+    l = SL.sheet_layout(meta["v"], meta["q"], meta["o"], meta["var"], 0 if meta["s"] else 1)
     c = np.asarray(corners, np.float64)
     d = min(np.linalg.norm(c[0] - c[1]), np.linalg.norm(c[3] - c[2]), np.linalg.norm(c[0] - c[3]) / l.dy, np.linalg.norm(c[1] - c[2]) / l.dy)
     return 2 * l.bubbleR * d

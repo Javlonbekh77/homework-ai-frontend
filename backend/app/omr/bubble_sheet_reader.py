@@ -47,6 +47,8 @@ _PARAMS2.polygonalApproxAccuracyRate = 0.06
 _PARAMS2.perspectiveRemovePixelPerCell = 8
 _DETECTOR2 = cv2.aruco.ArucoDetector(_DICT, _PARAMS2)
 _QR = cv2.QRCodeDetector()
+# zaxira dekoder: ba'zi QR naqshlarini oddiy QRCodeDetector o'qiy olmaydi (masalan v2 sinov blanki s04)
+_QR2 = cv2.QRCodeDetectorAruco()
 
 
 # ---------------------------------------------------------------- 1. belgilar
@@ -237,14 +239,17 @@ def read_qr(gray: np.ndarray, H: np.ndarray, deadline: float | None = None) -> d
         if side < size * 0.6:
             variants.append(cv2.threshold(cv2.GaussianBlur(crop, (0, 0), 1.2), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1])
         for img in variants:
-            try:
-                text, *_ = _QR.detectAndDecode(img)
-            except cv2.error:
-                text = ""
-            if text:
-                meta = parse_meta(text)
-                if meta:
-                    return meta
+            for det in (_QR, _QR2):
+                if det is _QR2 and size > 360:
+                    continue
+                try:
+                    text, *_ = det.detectAndDecode(img)
+                except cv2.error:
+                    text = ""
+                if text:
+                    meta = parse_meta(text)
+                    if meta:
+                        return meta
     if deadline is not None and time.perf_counter() > deadline:
         return None  # kadr vaqti tugadi: skaner oldingi kadrdagi maketni ishlatadi
     return _read_qr_grid(gray, H, q)
@@ -386,6 +391,20 @@ def refine_offsets(dark: np.ndarray, b: Bubbles) -> np.ndarray:
     n = len(b.r)
     if n == 0:
         return np.zeros((0, 2))
+    # o'lchami har xil doirachalar (v2: jurnal raqami javoblardan kichik) alohida qidiriladi —
+    # aks holda kontur namunasi noto'g'ri o'lchamda bo'lib, qo'shni doirachaga "sakrab" ketadi
+    sizes = np.round(np.log(np.maximum(b.r, 1e-6)) / np.log(1.15))
+    if len(np.unique(sizes)) > 1:
+        result = np.zeros((n, 2))
+        for sz in np.unique(sizes):
+            idx = np.where(sizes == sz)[0]
+            result[idx] = _refine_same_size(dark, Bubbles(b.xy[idx], b.r[idx], b.group[idx], [b.label[i] for i in idx]))
+        return result
+    return _refine_same_size(dark, b)
+
+
+def _refine_same_size(dark: np.ndarray, b: Bubbles) -> np.ndarray:
+    n = len(b.r)
     r = float(np.median(b.r))
     ring = _ring_offsets(r)
     inner = _ring_offsets(r * 0.55, 24)
@@ -483,13 +502,27 @@ def normalize(raw: np.ndarray, lv: Levels) -> np.ndarray:
 
 # ---------------------------------------------------------------- 8. jurnal raqami
 
+ID_ON = 0.6  # jurnal raqami qatori uchun "bo'yalgan" chegarasi (qatorda faqat bitta belgi bo'ladi)
+
+
 def read_student_number(fills: np.ndarray) -> tuple[int | None, float, str]:
     """fills: (20,) normallashtirilgan; 0..9 o'nliklar, 10..19 birliklar."""
     if len(fills) != 20:
         return None, 0.0, "none"
     digits, confs = [], []
     for row in (fills[:10], fills[10:]):
+        # qatorda 10 ta doiracha, faqat bittasi bo'yaladi: medianasi = shu qatorning bo'sh foni.
+        # v2'da raqam doirachalari javoblardan kichik, ichidagi raqam izi qalamda ~0.15-0.2 bo'lib qoladi.
+        base = float(np.median(row))
+        if 0.0 < base < 0.5:
+            row = np.clip((row - base) / (1.0 - base), 0.0, 1.5)
         a = decide(row, [str(d) for d in range(10)], 0)
+        if a.status == "unclear":
+            # 10 tadan bittasi: yagona aniq ajralgan belgi (qolganlari bo'sh) yetarli
+            srt = np.sort(row)
+            if srt[-1] >= ID_ON and srt[-2] <= T_OFF:
+                i = int(np.argmax(row))
+                a = Answer(0, str(i), "single", round(0.6 * float(srt[-1]), 3), a.fills, [str(i)])
         if a.status != "single":
             return None, 0.0, a.status
         digits.append(int(a.choice))

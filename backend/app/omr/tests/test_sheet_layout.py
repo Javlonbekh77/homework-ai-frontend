@@ -18,10 +18,10 @@ WEB = Path(__file__).resolve().parents[4] / "web"
 DUMP = WEB / "scripts" / "layout-dump.mjs"
 
 VALID = [
-    [1, q, o, var, id_]
-    for q, o, var, id_ in itertools.product(range(SL.Q_MIN, SL.Q_MAX + 1), range(SL.O_MIN, SL.O_MAX + 1), (0, 3), (0, 1))
+    [v, q, o, var, id_]
+    for v, q, o, var, id_ in itertools.product(SL.LAYOUT_VERSIONS, range(SL.Q_MIN, SL.Q_MAX + 1), range(SL.O_MIN, SL.O_MAX + 1), (0, 3), (0, 1))
 ]
-INVALID = [[2, 20, 4, 0, 0], [1, 4, 4, 0, 0], [1, 51, 4, 0, 0], [1, 20, 1, 0, 0], [1, 20, 6, 0, 0], [1, 20, 4, 5, 0], [1, 20, 4, 0, 2]]
+INVALID = [[3, 20, 4, 0, 0], [0, 20, 4, 0, 0], [1, 4, 4, 0, 0], [1, 51, 4, 0, 0], [1, 20, 1, 0, 0], [1, 20, 6, 0, 0], [1, 20, 4, 5, 0], [1, 20, 4, 0, 2]]
 
 
 def py_dump(case):
@@ -126,3 +126,48 @@ def test_invalid_meta_rejected():
     for case in INVALID:
         with pytest.raises(SL.LayoutError):
             SL.sheet_layout(*case)
+
+
+A6_MM = 210 / 2 * 0.96  # bir A4 varaqqa 4 ta blank: har biri ~100.8 mm eni
+
+
+def test_v2_fits_four_per_a4():
+    """Ixcham v2: A4 ga 4 ta blank — 4 variantgacha 50 savol, 5 variant bilan 34 savolgacha (doiracha >= 4 mm)."""
+    for q in range(SL.Q_MIN, SL.Q_MAX + 1):
+        for o in (2, 3, 4):
+            for id_ in (0, 1):
+                l = SL.sheet_layout(2, q, o, 0, id_)
+                assert SL.min_bubble_diameter_mm(l, A6_MM) >= SL.MIN_BUBBLE_MM, (q, o, id_)
+    for q in range(SL.Q_MIN, 35):
+        assert SL.min_bubble_diameter_mm(SL.sheet_layout(2, q, 5, 0, 1), A6_MM) >= SL.MIN_BUBBLE_MM, q
+
+
+def test_v2_bigger_answer_area_than_v1():
+    for q, o in [(20, 4), (30, 4), (40, 4)]:
+        v1, v2 = SL.sheet_layout(1, q, o, 0, 1), SL.sheet_layout(2, q, o, 0, 1)
+        assert v2.bubbles[0].r > v1.bubbles[0].r
+
+
+def test_v2_header_does_not_overlap():
+    V = SL.V2
+    qr_left = V["contentRight"] - V["qrSize"]
+    l = SL.sheet_layout(2, 20, 4, 0, 1)
+    # jurnal raqami bloki QR'dan chapda, ajratuvchi chiziqdan yuqorida
+    for b in l.idBubbles:
+        x = l.m + b.cx * l.dx
+        y = l.m + b.cy * l.dy
+        assert x + V["idR"] < qr_left - 0.02
+        assert y + V["idR"] < V["dividerY"]
+    # javoblar ajratuvchidan pastda, pastki belgilardan yuqorida
+    marker_top = V["height"] - V["quiet"] - V["marker"]
+    for b in l.bubbles:
+        y = l.m + b.cy * l.dy
+        r = b.r * l.dx
+        assert y - r > V["dividerY"] and y + r < marker_top
+
+
+def test_v2_columns_rule():
+    assert SL.sheet_layout(2, 12, 4, 0, 0).columns == 1
+    assert SL.sheet_layout(2, 13, 4, 0, 0).columns == 2
+    assert SL.sheet_layout(2, 34, 4, 0, 0).columns == 2
+    assert SL.sheet_layout(2, 35, 4, 0, 0).columns == 3

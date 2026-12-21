@@ -16,7 +16,8 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field
 
-LAYOUT_VERSIONS = (1,)
+LAYOUT_VERSIONS = (1, 2)
+CURRENT_VERSION = 2
 Q_MIN, Q_MAX = 5, 50
 O_MIN, O_MAX = 2, 5
 VAR_MAX = 4
@@ -50,6 +51,36 @@ V1 = dict(
     rowFactor=0.36,
     pitchFactor=0.36,
 )
+
+# v2 — ixcham maket (layout.ts dagi V2 bilan bir xil); QR va belgilar joyi v1 bilan bir xil
+V2 = dict(
+    width=1.0,
+    height=math.sqrt(2),
+    quiet=0.03,
+    marker=0.07,
+    contentLeft=0.06,
+    contentRight=0.94,
+    headerTop=0.115,
+    qrSize=0.165,
+    titleY=0.148,
+    nameY=0.192,
+    dividerY=0.3,
+    idRowsY=(0.226, 0.272),
+    idFirstX=0.2,
+    idPitch=0.054,
+    idR=0.02,
+    answersTopWithId=0.312,
+    answersTop=0.312,
+    answersBottomGap=0.115,
+    instructionGap=0.065,
+    numberWidth=0.055,
+    columnPad=0.012,
+    maxRowPitch=0.09,
+    maxR=0.028,
+    rowFactor=0.37,
+    pitchFactor=0.38,
+)
+LAYOUTS = {1: V1, 2: V2}
 
 # ArUco DICT_4X4_50, ID 0-3 (chap-tepa, o'ng-tepa, o'ng-past, chap-past). Ichki 4x4 bitlar, 1 = oq.
 # web/src/features/omr-sheet/aruco.ts bilan bir xil (testda cv2.aruco bilan tekshiriladi).
@@ -133,7 +164,13 @@ def validate_meta(v, q, o, variant, id_) -> None:
         raise LayoutError("id 0 yoki 1 bo'lishi kerak")
 
 
-def columns_for(q: int) -> int:
+def columns_for(q: int, v: int = 1) -> int:
+    if v == 2:
+        if q <= 12:
+            return 1
+        if q <= 34:
+            return 2
+        return 3
     if q <= 15:
         return 1
     if q <= 30:
@@ -143,7 +180,7 @@ def columns_for(q: int) -> int:
 
 def sheet_layout(v: int, q: int, o: int, variant: int, id_: int) -> SheetLayout:
     validate_meta(v, q, o, variant, id_)
-    L = V1
+    L = LAYOUTS[v]
     m = L["quiet"] + L["marker"] / 2
     dx = L["width"] - 2 * m
     dy = L["height"] - 2 * m
@@ -157,7 +194,7 @@ def sheet_layout(v: int, q: int, o: int, variant: int, id_: int) -> SheetLayout:
     def nr(r):
         return q6(r / dx)
 
-    cols = columns_for(q)
+    cols = columns_for(q, v)
     rows = math.ceil(q / cols)
     top = L["answersTopWithId"] if id_ == 1 else L["answersTop"]
     bottom = L["height"] - L["answersBottomGap"]

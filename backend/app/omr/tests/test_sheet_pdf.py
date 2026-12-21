@@ -25,7 +25,7 @@ fitz = pytest.importorskip("pymupdf")
 
 def content(q, o, var, id_, s=None, name=None):
     return {
-        "meta": {"v": 1, "t": "tK7P2Q", "q": q, "o": o, "var": var, "s": s, "id": id_},
+        "meta": {"v": 2, "t": "tK7P2Q", "q": q, "o": o, "var": var, "s": s, "id": id_},
         "title": "Algebra: kasrlar",
         "className": "8-B",
         "subject": "Matematika",

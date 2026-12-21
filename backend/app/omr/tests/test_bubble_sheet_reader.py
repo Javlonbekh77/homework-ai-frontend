@@ -113,7 +113,7 @@ def test_flatten_light_removes_shadow(pdfs):
     rect = R.rectify(g, H).astype(np.float32)
     shade = np.linspace(1.0, 0.45, rect.shape[1])[None, :]  # o'ngga qarab kuchli soya
     dark = R.flatten_light((rect * shade).astype(np.uint8))
-    l = SL.sheet_layout(1, cfg.q, cfg.o, 0, 0)
+    l = SL.sheet_layout(SL.CURRENT_VERSION, cfg.q, cfg.o, 0, 0)
     ans, _ = R.layout_bubbles(l)
     f = R.raw_fills(dark, ans)
     left, right = f[ans.xy[:, 0] < 400], f[ans.xy[:, 0] > 600]
@@ -128,7 +128,7 @@ def test_refine_offsets_recovers_shift(pdfs):
     H = R.sheet_homography(R.group_sheets(R.find_markers(g))[0])
     rect = R.rectify(g, H)
     shifted = cv2.warpAffine(rect, np.float32([[1, 0, 6], [0, 1, -4]]), (rect.shape[1], rect.shape[0]), borderValue=255)
-    l = SL.sheet_layout(1, cfg.q, cfg.o, 0, 0)
+    l = SL.sheet_layout(SL.CURRENT_VERSION, cfg.q, cfg.o, 0, 0)
     ans, _ = R.layout_bubbles(l)
     off = R.refine_offsets(R.flatten_light(shifted), ans)
     med = np.median(off, axis=0)

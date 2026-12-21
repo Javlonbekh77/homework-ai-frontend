@@ -1,5 +1,5 @@
 /** Qog'oz va bir varaqdagi blanklar joylashuvi (millimetrda) */
-import { MIN_BUBBLE_MM, sheetLayout, V1 } from "./layout";
+import { CURRENT_VERSION, MIN_BUBBLE_MM, sheetLayout, V1 } from "./layout";
 
 export type Paper = "A4" | "A5";
 export type PerSheet = 1 | 2 | 4;
@@ -51,8 +51,12 @@ export function pagePlan(paper: Paper, per: PerSheet): PagePlan {
   return { w, h, cells, cuts, blankWidthMm: bw };
 }
 
-/** Blank o'lchamiga qarab savollar soni chegarasi (spetsifikatsiya: A4 - 50, A5 - 30, A6 - 20) */
-export function questionLimit(blankWidthMm: number): number {
+/**
+ * Blank o'lchamiga qarab savollar soni chegarasi. v1: A4 - 50, A5 - 30, A6 - 20.
+ * v2 (ixcham) maketda A6 ham 50 tagacha — asosiy cheklov doiracha ≥ 4 mm qoidasi.
+ */
+export function questionLimit(blankWidthMm: number, v: number = CURRENT_VERSION): number {
+  if (v === 2) return blankWidthMm >= 95 ? 50 : 0;
   if (blankWidthMm >= 190) return 50;
   if (blankWidthMm >= 135) return 30;
   if (blankWidthMm >= 95) return 20;
@@ -65,7 +69,7 @@ export type PrintCheck = { ok: true; diameterMm: number } | { ok: false; reason:
 export function checkPrint(paper: Paper, per: PerSheet, q: number, o: number, id: 0 | 1): PrintCheck {
   const plan = pagePlan(paper, per);
   const limit = questionLimit(plan.blankWidthMm);
-  const d = 2 * sheetLayout(1, Math.min(Math.max(q, 5), 50), o, 0, id).bubbleR * plan.blankWidthMm;
+  const d = 2 * sheetLayout(CURRENT_VERSION, Math.min(Math.max(q, 5), 50), o, 0, id).bubbleR * plan.blankWidthMm;
   const diameterMm = Math.round(d * 10) / 10;
   if (q > limit) return { ok: false, reason: "too_many", limit, diameterMm };
   if (d < MIN_BUBBLE_MM) return { ok: false, reason: "too_small", limit, diameterMm };

@@ -15,7 +15,9 @@
  * Maketni o'zgartirish kerak bo'lsa, v1 ni o'zgartirmang: yangi versiya qo'shing (eski blanklar ishlayversin).
  */
 
-export const LAYOUT_VERSIONS = [1] as const;
+export const LAYOUT_VERSIONS = [1, 2] as const;
+/** Yangi blanklar shu versiyada chiqadi (v1 — eski chop etilganlar uchun saqlanadi) */
+export const CURRENT_VERSION = 2;
 export type LayoutVersion = (typeof LAYOUT_VERSIONS)[number];
 
 export const Q_MIN = 5;
@@ -55,6 +57,42 @@ export const V1 = {
   rowFactor: 0.36,
   pitchFactor: 0.36,
 } as const;
+
+/**
+ * v2 — ixcham maket: sarlavha bitta qatorga, jurnal raqami QR yonida, ko'rsatma pastki belgilar orasida.
+ * Javoblar maydoni kattaroq, doirachalar kattaroq: A4 varaqqa 4 ta blank (har biri ~A6) sig'adi.
+ * QR va belgilar joyi v1 bilan bir xil (skaner versiyani QR'dan bilib oladi).
+ */
+export const V2 = {
+  width: 1,
+  height: Math.SQRT2,
+  quiet: 0.03,
+  marker: 0.07,
+  contentLeft: 0.06,
+  contentRight: 0.94,
+  headerTop: 0.115,
+  qrSize: 0.165,
+  titleY: 0.148,
+  nameY: 0.192,
+  dividerY: 0.3,
+  idRowsY: [0.226, 0.272] as const,
+  idFirstX: 0.2,
+  idPitch: 0.054,
+  idR: 0.02,
+  answersTopWithId: 0.312,
+  answersTop: 0.312,
+  answersBottomGap: 0.115,
+  instructionGap: 0.065,
+  numberWidth: 0.055,
+  columnPad: 0.012,
+  maxRowPitch: 0.09,
+  maxR: 0.028,
+  rowFactor: 0.37,
+  pitchFactor: 0.38,
+} as const;
+
+export type LayoutConsts = typeof V1 | typeof V2;
+export const LAYOUTS: Record<LayoutVersion, LayoutConsts> = { 1: V1, 2: V2 };
 
 export interface Bubble {
   question: number;
@@ -118,7 +156,12 @@ export function validateMeta(v: number, q: number, o: number, variant: number, i
   if (id !== 0 && id !== 1) throw new LayoutError("id 0 yoki 1 bo'lishi kerak");
 }
 
-export function columnsFor(q: number): number {
+export function columnsFor(q: number, v: number = 1): number {
+  if (v === 2) {
+    if (q <= 12) return 1;
+    if (q <= 34) return 2;
+    return 3;
+  }
   if (q <= 15) return 1;
   if (q <= 30) return 2;
   return 3;
@@ -126,7 +169,7 @@ export function columnsFor(q: number): number {
 
 export function sheetLayout(v: number, q: number, o: number, variant: number, id: number): SheetLayout {
   validateMeta(v, q, o, variant, id);
-  const L = V1;
+  const L = LAYOUTS[v as LayoutVersion];
   const m = L.quiet + L.marker / 2;
   const dx = L.width - 2 * m;
   const dy = L.height - 2 * m;
@@ -134,7 +177,7 @@ export function sheetLayout(v: number, q: number, o: number, variant: number, id
   const ny = (y: number) => q6((y - m) / dy);
   const nr = (r: number) => q6(r / dx);
 
-  const cols = columnsFor(q);
+  const cols = columnsFor(q, v);
   const rows = Math.ceil(q / cols);
   const top = id === 1 ? L.answersTopWithId : L.answersTop;
   const bottom = L.height - L.answersBottomGap;
