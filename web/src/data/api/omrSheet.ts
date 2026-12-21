@@ -5,10 +5,10 @@
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "/api";
 const API_KEY = "smartcheck.omrApi";
-/** Vaqtinchalik: sinov davrida OpenCV backend shu tunnel orqali ishlaydi (doimiy server qoʻyilguncha) */
-const DEFAULT_OMR_API = "https://without-foster-weight-apache.trycloudflare.com/api";
-/** oʻchib qolgan eski tunnel manzillari: eslab qolingan boʻlsa, unutiladi */
-const DEAD_APIS = ["targeted-airports-logos-platinum", "enhance-watched-universe-introduces"];
+/** Doimiy OpenCV backend (Render, bepul reja: 15 daqiqa soʻrov boʻlmasa uxlaydi, ~1 daqiqada uygʻonadi) */
+const DEFAULT_OMR_API = "https://homework-ai-frontend.onrender.com/api";
+/** eski vaqtinchalik tunnel manzillari: eslab qolingan boʻlsa, unutiladi */
+const DEAD_APIS = ["trycloudflare.com"];
 
 /**
  * Skaner backend manzili. Sayt (Vercel) faqat frontend: OpenCV backend boshqa joyda ishlaydi.
