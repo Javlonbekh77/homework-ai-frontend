@@ -166,6 +166,14 @@ try:
 except ImportError as exc:  # pragma: no cover
     logging.warning("Test blanki skaneri o'chirilgan: %s", exc)
 
+# Skaner natijalarini Telegram guruhga yuborish (/api/omr/report; alohida bot: OMR_BOT_TOKEN)
+try:
+    from app.api.omr_report import router as omr_report_router
+
+    app.include_router(omr_report_router, prefix="/api")
+except ImportError as exc:  # pragma: no cover
+    logging.warning("Natijalarni Telegram'ga yuborish o'chirilgan: %s", exc)
+
 
 @app.post("/api/bot/webhook")
 async def telegram_bot_webhook(request: Request):

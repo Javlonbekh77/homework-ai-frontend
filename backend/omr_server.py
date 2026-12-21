@@ -5,6 +5,7 @@ Yo'llar main.py dagi bilan bir xil:
   /api/omr/sheet/read-frame   doirachali blank skaneri
   /api/omr/test/read-frame    jonli test tekshiruvi
   /api/lab/omr/*              sinov laboratoriyasi
+  /api/omr/report/*           natija xulosasini Telegram guruhga (OMR_BOT_TOKEN)
   /health                     Render tekshiruvi
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.omr_live import router as omr_live_router
+from app.api.omr_report import router as omr_report_router
 from app.api.omr_sheet import router as omr_sheet_router
 from app.omr.router import router as lab_omr_router
 
@@ -32,6 +34,7 @@ app.add_middleware(
 app.include_router(omr_sheet_router, prefix="/api")
 app.include_router(omr_live_router, prefix="/api")
 app.include_router(lab_omr_router, prefix="/api")
+app.include_router(omr_report_router, prefix="/api")
 
 
 @app.get("/health")

@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, Flashlight, RotateCcw, ScanLine } from "lucide-react";
+import { BarChart3, Check, ChevronLeft, Flashlight, RotateCcw, ScanLine } from "lucide-react";
 import { api } from "@/data/api";
 import { useOmrTests } from "@/data/hooks";
 import type { OmrTest, Student } from "@/data/types";
@@ -17,6 +17,7 @@ import { omrApiBase, readSheetFrame, SheetScanError, type FrameResult, type Shee
 import { Button } from "@/design/ui/Button";
 import { cn } from "@/design/ui/cn";
 import { t } from "@/i18n";
+import { ReportPanel } from "./ReportPanel";
 import { frameHint, gradeLocked, mainSheet, sheetKey, Stabilizer, type Grade, type Hint, type Locked } from "./stability";
 
 const u = t.scan;
@@ -74,6 +75,7 @@ export default function SheetScanPage() {
   const [locked, setLocked] = useState<{ l: Locked; photo: string; replaceOf: ScanRecord | null } | null>(null);
   const [activeTest, setActiveTest] = useState<string | undefined>(id);
   const [session, setSession] = useState<Record<string, ScanRecord>>(() => loadSession(id));
+  const [report, setReport] = useState(false);
 
   const test: OmrTest | null = useMemo(() => tests?.find((x) => x.id === activeTest) ?? null, [tests, activeTest]);
   const { data: students = [] } = useQuery({
@@ -386,9 +388,31 @@ export default function SheetScanPage() {
           onNext={() => resume(true)}
           onRescan={() => resume(false)}
         />
+      ) : report ? (
+        <ReportPanel
+          records={Object.values(session)}
+          test={test}
+          classSize={classSize}
+          onClose={() => {
+            setReport(false);
+            pausedRef.current = false;
+          }}
+        />
       ) : (
-        <div className="px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 text-center text-xs text-white/60">
-          {count ? u.checked(count) : u.empty}
+        <div className="flex items-center justify-center gap-3 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 text-xs text-white/60">
+          <span>{count ? u.checked(count) : u.empty}</span>
+          {count > 0 && (
+            <button
+              onClick={() => {
+                setReport(true);
+                pausedRef.current = true; // xulosa ochiq turganda kadr yuborilmaydi
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-semibold text-white"
+            >
+              <BarChart3 className="size-4" />
+              {u.results}
+            </button>
+          )}
         </div>
       )}
     </div>
