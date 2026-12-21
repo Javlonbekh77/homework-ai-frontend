@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import dataclass, field
+from functools import cached_property
 
 import cv2
 import numpy as np
@@ -58,11 +59,12 @@ class Marker:
     id: int
     corners: np.ndarray  # (4, 2) kadrda, belgi o'z tartibida (chap-tepa, o'ng-tepa, o'ng-past, chap-past)
 
-    @property
+    # burchaklar o'zgarmaydi: guruhlashda minglab marta so'raladi, bir marta hisoblanadi
+    @cached_property
     def center(self) -> np.ndarray:
         return self.corners.mean(axis=0)
 
-    @property
+    @cached_property
     def side(self) -> float:
         c = self.corners
         return float(np.mean([np.linalg.norm(c[i] - c[(i + 1) % 4]) for i in range(4)]))
@@ -169,19 +171,30 @@ def group_sheets(markers: list[Marker]) -> list[SheetMarkers]:
     Eng yaxshi to'plam olinadi, uning belgilari chiqariladi va takrorlanadi (bir varaqda 2-4 blank)."""
     left = list(markers)
     groups: list[SheetMarkers] = []
+    fit_cache: dict[tuple, float] = {}  # bir xil to'plam keyingi aylanishda qayta hisoblanmaydi
     while True:
         by_id = {k: [m for m in left if m.id == k] for k in range(4)}
         if sum(1 for k in range(4) if by_id[k]) < 3:
             break
         best, best_key = None, None
-        options = [by_id[k] + [None] for k in range(4)]
-        for combo in _plausible_combos(options):
-            err = _fit_error(combo)
-            if err > MAX_FIT_ERR:
+        # avval faqat to'liq (4 belgili) to'plamlar: ular doim 3 belgilidan ustun (kalit -len), shuning
+        # uchun mos to'liq to'plam topilsa 3 belgililarni sinash shart emas (natija o'sha, tezroq)
+        for full in (True, False):
+            options = [by_id[k] if full else by_id[k] + [None] for k in range(4)]
+            if full and not all(options):
                 continue
-            key = (-len(combo), err)
-            if best_key is None or key < best_key:
-                best, best_key = combo, key
+            for combo in _plausible_combos(options):
+                key_ids = tuple(sorted((k, id(m)) for k, m in combo.items()))
+                err = fit_cache.get(key_ids)
+                if err is None:
+                    err = fit_cache[key_ids] = _fit_error(combo)
+                if err > MAX_FIT_ERR:
+                    continue
+                key = (-len(combo), err)
+                if best_key is None or key < best_key:
+                    best, best_key = combo, key
+            if best is not None:
+                break
         if best is None:
             break
         groups.append(SheetMarkers(best))
@@ -349,9 +362,11 @@ def _ring_offsets(r: float, n: int = 48) -> np.ndarray:
 
 
 def _sample(img: np.ndarray, pts: np.ndarray) -> np.ndarray:
-    x = np.clip(np.round(pts[..., 0]).astype(int), 0, img.shape[1] - 1)
-    y = np.clip(np.round(pts[..., 1]).astype(int), 0, img.shape[0] - 1)
-    return img[y, x]
+    h, w = img.shape[:2]
+    x = np.clip(np.rint(pts[..., 0]), 0, w - 1).astype(np.intp)
+    y = np.clip(np.rint(pts[..., 1]), 0, h - 1).astype(np.intp)
+    # tekis indeks: 2 o'lchovli "fancy" indeksdan tezroq, natija bir xil
+    return img.reshape(h * w, *img.shape[2:])[y * w + x]
 
 
 def _inner_pixels(dark: np.ndarray, b: Bubbles, offset: np.ndarray | None = None) -> np.ndarray:

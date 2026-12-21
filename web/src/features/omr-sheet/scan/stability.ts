@@ -1,12 +1,16 @@
 /**
  * Jonli skanerning qaror mantigʻi (React'siz, sinash oson):
  *  - kadr sifati boʻyicha maslahat (qiya, qorongʻi, uzoq, xira, QR);
- *  - oxirgi 5 kadrdan kamida 4 tasi bir xil oʻqilsa — natija "qulflanadi" (yashil, avtomatik olinadi).
+ *  - oxirgi 5 kadrdan kamida 4 tasi bir xil oʻqilsa — natija "qulflanadi" (yashil, avtomatik olinadi);
+ *  - server sekin boʻlsa (bepul server: kadr > SLOW_MS) — ketma-ket 2 ta bir xil oʻqish yetarli,
+ *    aks holda bitta blank 20+ soniya kutadi (bitta kadrda javob xatosi sinovlarda 0 ta).
  */
 import type { AnswerStatus, FrameResult, SheetMeta, SheetRead } from "@/data/api/omrSheet";
 
 export const WINDOW = 5;
 export const AGREE = 4;
+export const AGREE_SLOW = 2;
+export const SLOW_MS = 1200;
 export const MAX_SKEW = 0.15; // qarama-qarshi tomonlar farqi 15% dan oshsa — "qiya"
 export const MIN_BUBBLE_PX = 11;
 
@@ -55,6 +59,15 @@ type Entry = { key: string; sheet: SheetRead } | null;
 /** Oxirgi kadrlar tarixi: faqat sifatli ("ok") kadrlar ovoz beradi */
 export class Stabilizer {
   private hist: Entry[] = [];
+  private latency = 0; // server javobi vaqtining silliq oʻrtachasi (ms)
+  /** Qulflash uchun nechta kadr kelishishi kerak: tez serverda AGREE, sekinda AGREE_SLOW */
+  need = AGREE;
+
+  /** Har bir server javobidan keyin: kadr qancha vaqt olgani */
+  observe(ms: number) {
+    this.latency = this.latency ? this.latency * 0.7 + ms * 0.3 : ms;
+    this.need = this.latency > SLOW_MS ? AGREE_SLOW : AGREE;
+  }
 
   reset() {
     this.hist = [];
@@ -74,8 +87,9 @@ export class Stabilizer {
     }
     const last = good[good.length - 1];
     const same = good.filter((e) => e.key === last.key);
-    this.progress = Math.min(AGREE, same.length);
-    if (same.length < AGREE) return null;
+    const need = this.need;
+    this.progress = Math.min(need, same.length);
+    if (same.length < need) return null;
     const meta = last.sheet.meta!;
     const answers: Verdict[] = [];
     for (let q = 1; q <= meta.q; q++) {
@@ -86,8 +100,8 @@ export class Stabilizer {
         votes.set(k, (votes.get(k) ?? 0) + 1);
       }
       const [best, n] = [...votes.entries()].sort((a, b) => b[1] - a[1])[0];
-      if (n < AGREE) {
-        this.progress = AGREE - 1;
+      if (n < need) {
+        this.progress = need - 1;
         return null; // bu savol hali barqaror emas
       }
       const a = last.sheet.answers.find((x) => x.q === q);

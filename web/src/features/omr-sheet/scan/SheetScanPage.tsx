@@ -17,7 +17,7 @@ import { omrApiBase, readSheetFrame, SheetScanError, type FrameResult, type Shee
 import { Button } from "@/design/ui/Button";
 import { cn } from "@/design/ui/cn";
 import { t } from "@/i18n";
-import { frameHint, gradeLocked, mainSheet, sheetKey, Stabilizer, AGREE, type Grade, type Hint, type Locked } from "./stability";
+import { frameHint, gradeLocked, mainSheet, sheetKey, Stabilizer, type Grade, type Hint, type Locked } from "./stability";
 
 const u = t.scan;
 const MAX_SIDE = 1280;
@@ -194,8 +194,10 @@ export default function SheetScanPage() {
           continue;
         }
         try {
+          const sent = performance.now();
           const r = await readSheetFrame(blob, metaHint.current, ctrl.signal);
           if (!alive || pausedRef.current) continue;
+          stab.current.observe(performance.now() - sent);
           setOffline(false);
           const sh = mainSheet(r);
           if (sh?.qr && sh.meta) metaHint.current = sh.meta;
@@ -353,7 +355,7 @@ export default function SheetScanPage() {
                 offline ? "bg-red-600" : hint === "done" ? "bg-green-600" : hint === "ok" || hint === "hold" ? "bg-yellow-400 text-black" : "bg-orange-500",
               )}
             >
-              {hint === "done" ? <Check className="size-4" /> : hint === "ok" || hint === "hold" ? <Dots n={progress} /> : <ScanLine className="size-4" />}
+              {hint === "done" ? <Check className="size-4" /> : hint === "ok" || hint === "hold" ? <Dots n={progress} of={stab.current.need} /> : <ScanLine className="size-4" />}
               {offline ? (
                 <span className="flex flex-col leading-tight">
                   {u.server}
@@ -393,10 +395,10 @@ export default function SheetScanPage() {
   );
 }
 
-function Dots({ n }: { n: number }) {
+function Dots({ n, of }: { n: number; of: number }) {
   return (
     <span className="flex gap-0.5" aria-hidden>
-      {Array.from({ length: AGREE }, (_, i) => (
+      {Array.from({ length: of }, (_, i) => (
         <span key={i} className={cn("size-1.5 rounded-full", i < n ? "bg-black" : "bg-black/25")} />
       ))}
     </span>
