@@ -113,8 +113,11 @@ export default function DashboardPage() {
             <>
               <p className="text-sm font-medium text-muted">{k.label}</p>
               <div className="mt-3 flex items-end justify-between gap-2">
-                <p className="font-display text-[28px] font-bold leading-none">{k.value}</p>
-                <Sparkline data={k.trend} color={k.color} width={80} height={30} />
+                <p className="whitespace-nowrap font-display text-[28px] font-bold leading-none">{k.value}</p>
+                {/* tor telefonda grafik kichrayadi (viewBox bor), qiymat ikki qatorga boʻlinmaydi */}
+                <span className="min-w-0 shrink [&>svg]:h-auto [&>svg]:max-w-full">
+                  <Sparkline data={k.trend} color={k.color} width={80} height={30} />
+                </span>
               </div>
               {k.href && <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-ember-ink">{d.kpi.reviewCta} <ArrowRight className="size-4" /></p>}
             </>
@@ -144,7 +147,7 @@ export default function DashboardPage() {
                     <p className="truncate font-semibold">{a.student.full_name}</p>
                     <p className="text-xs text-muted">{a.student.class_id.replace("c-", "").toUpperCase().replace(/^(\d)/, "$1-")} · {fmtScore(a.student.avg_score)}</p>
                   </div>
-                  <Badge tone={a.tone}>{a.reason}</Badge>
+                  <Badge tone={a.tone} className="max-w-[45%] shrink-0 whitespace-normal! text-center leading-tight">{a.reason}</Badge>
                 </Link>
               </StaggerItem>
             ))}

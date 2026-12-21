@@ -48,6 +48,16 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
+  /* telefonda sahifa yon tomonga qimirlamasin (sticky bilan ishlaydi, hidden'dan farqli) */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  /* grid katakchasi mazmuni (uzun soʻz, nowrap belgi, grafik) uchun kengayib, ekrandan chiqib
+     ketmasin: standart min-width:auto oʻrniga 0 (:where — oson ustidan yozish uchun) */
+  :where(.grid) > * {
+    min-width: 0;
+  }
   body {
     background: var(--bg);
     color: var(--text);

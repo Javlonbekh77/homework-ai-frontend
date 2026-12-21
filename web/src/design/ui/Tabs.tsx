@@ -76,7 +76,8 @@ export function Segmented<T extends string>({
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
           className={cn(
-            "relative flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-3 text-sm font-semibold sm:flex-none sm:px-4",
+            // min-w-0 + tor telefonda kichikroq padding/shrift: segmentlar konteynerdan chiqib ketmaydi
+            "relative flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-1.5 text-[13px] font-semibold min-[380px]:px-3 min-[380px]:text-sm sm:flex-none sm:px-4",
             value === o.value ? "text-text" : "text-muted hover:text-text",
             o.disabled && "cursor-not-allowed opacity-40 hover:text-muted",
           )}
