@@ -13,7 +13,7 @@ import { Check, ChevronLeft, Flashlight, RotateCcw, ScanLine } from "lucide-reac
 import { api } from "@/data/api";
 import { useOmrTests } from "@/data/hooks";
 import type { OmrTest, Student } from "@/data/types";
-import { readSheetFrame, SheetScanError, type FrameResult, type SheetMeta, type SheetRead } from "@/data/api/omrSheet";
+import { omrApiBase, readSheetFrame, SheetScanError, type FrameResult, type SheetMeta, type SheetRead } from "@/data/api/omrSheet";
 import { Button } from "@/design/ui/Button";
 import { cn } from "@/design/ui/cn";
 import { t } from "@/i18n";
@@ -354,7 +354,14 @@ export default function SheetScanPage() {
               )}
             >
               {hint === "done" ? <Check className="size-4" /> : hint === "ok" || hint === "hold" ? <Dots n={progress} /> : <ScanLine className="size-4" />}
-              {offline ? u.server : u.hints[hint]}
+              {offline ? (
+                <span className="flex flex-col leading-tight">
+                  {u.server}
+                  <span className="text-[11px] font-normal opacity-80">{omrApiBase().replace(/^https?:\/\//, "")}</span>
+                </span>
+              ) : (
+                u.hints[hint]
+              )}
             </div>
           </div>
         )}
