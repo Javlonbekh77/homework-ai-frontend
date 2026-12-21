@@ -46,7 +46,7 @@ export function frameHint(r: FrameResult, sheet: SheetRead | null): Hint {
   if (sheet.skew > MAX_SKEW) return "tilt";
   if (r.quality.blur) return "blur";
   if (sheet.status !== "ok" || !sheet.meta) return "no_qr";
-  if (sheet.meta.id === 1 && sheet.student_number === null) return "hold";
+  // jurnal raqami belgilanmagan boʻlsa ham natija olinadi (kartada "Jurnal raqami oʻqilmadi")
   return "ok";
 }
 

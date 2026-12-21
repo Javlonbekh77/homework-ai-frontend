@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import time
 from collections import defaultdict, deque
@@ -69,6 +70,17 @@ async def read_frame_endpoint(request: Request, frame: UploadFile = File(...), m
         if img is None:
             raise HTTPException(415, "Kadrni o'qib bo'lmadi")
         res = await run_in_threadpool(read_frame, img, hint)
+    if os.getenv("OMR_SHEET_DEBUG"):
+        q = res["quality"]
+        logging.getLogger("omr_sheet").warning(
+            "frame %sx%s ms=%s markers=%s blur=%s(%s) dark=%s(%s) small=%s sheets=%s",
+            img.shape[1], img.shape[0], res["ms"], q.get("markers"), q["blur"], q["lap_var"], q["dark"], q["brightness"], q["too_small"],
+            [
+                {k: s.get(k) for k in ("status", "qr", "skew", "markers", "bubble_px", "student_number")}
+                | {"marked": sum(a["status"] != "blank" for a in s["answers"]), "meta": (s["meta"] or {}).get("t")}
+                for s in res["sheets"]
+            ],
+        )
     # javobni yengillashtirish: ichki maydonlar mijozga kerak emas
     for s in res["sheets"]:
         s.pop("levels", None)
