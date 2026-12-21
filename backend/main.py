@@ -158,6 +158,14 @@ try:
 except ImportError as exc:  # pragma: no cover
     logging.warning("Jonli test tekshiruvi o'chirilgan: %s", exc)
 
+# Doirachali test blanki skaneri (/api/omr/sheet)
+try:
+    from app.api.omr_sheet import router as omr_sheet_router
+
+    app.include_router(omr_sheet_router, prefix="/api")
+except ImportError as exc:  # pragma: no cover
+    logging.warning("Test blanki skaneri o'chirilgan: %s", exc)
+
 
 @app.post("/api/bot/webhook")
 async def telegram_bot_webhook(request: Request):

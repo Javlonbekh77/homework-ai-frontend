@@ -68,6 +68,8 @@ export const router = createBrowserRouter([
       { path: "design", element: L(() => import("@/features/design/DesignPage")) },
       // Sinov laboratoriyasi: menyuda yoʻq, parol bilan kiriladi (backend: /api/lab/omr)
       { path: "lab/omr", element: L(() => import("@/features/lab/omr/OmrLabPage")) },
+      // Test blanki skaneri: kirishsiz ham ochiladi (telefondan tez sinash uchun); test QR orqali topiladi
+      { path: "scan", element: L(() => import("@/features/omr-sheet/scan/SheetScanPage")) },
       { path: "welcome", element: L(() => import("@/features/auth/WelcomePage")) },
       { path: "login", element: L(() => import("@/features/auth/LoginPage")) },
       { path: "role", element: L(() => import("@/features/auth/RolePage")) },
@@ -93,6 +95,7 @@ export const router = createBrowserRouter([
           { path: "tests", element: L(() => import("@/features/teacher/tests/TestsPage")) },
           { path: "tests/new", element: L(() => import("@/features/teacher/tests/BlankBuilderPage")) },
           { path: "tests/:id", element: L(() => import("@/features/teacher/tests/BlankBuilderPage")) },
+          { path: "tests/:id/scan", element: L(() => import("@/features/omr-sheet/scan/SheetScanPage")) },
           { path: "profile", element: L(() => import("@/features/teacher/profile/TeacherProfilePage")) },
           { path: "notifications", element: <RoleNotifications role="teacher" /> },
           { path: "*", element: <NotFound /> },

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, ClipboardList, Plus } from "lucide-react";
+import { ChevronRight, ClipboardList, Plus, ScanLine } from "lucide-react";
 import { useOmrTests } from "@/data/hooks";
 import { Card } from "@/design/ui/Card";
 import { Badge } from "@/design/ui/Badge";
@@ -57,6 +57,15 @@ export default function TestsPage() {
                     <ChevronRight className="mt-3 size-5 shrink-0 text-muted" aria-hidden />
                   </Card>
                 </Link>
+                <Button
+                  variant="fire"
+                  block
+                  className="mt-2"
+                  icon={<ScanLine className="size-4" />}
+                  onClick={() => nav(`/teacher/tests/${test.id}/scan`)}
+                >
+                  {t.scan.open}
+                </Button>
               </StaggerItem>
             );
           })}

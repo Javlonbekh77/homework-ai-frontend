@@ -519,6 +519,16 @@ def _to_gray(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
 
 
+def sheet_skew(corners: np.ndarray) -> float:
+    """Blank kameraga qanchalik qiya: qarama-qarshi tomonlar uzunligi nisbati - 1 (0 = to'g'ri qaralgan).
+    0.15 dan katta bo'lsa, skaner "telefonni blankka parallel tuting" deydi."""
+    c = np.asarray(corners, np.float64)
+    L = lambda a, b: float(np.linalg.norm(c[a] - c[b]))  # noqa: E731
+    top, right, bottom, left = L(0, 1), L(1, 2), L(2, 3), L(3, 0)
+    r = max(max(top, bottom) / max(min(top, bottom), 1e-6), max(left, right) / max(min(left, right), 1e-6))
+    return round(r - 1.0, 3)
+
+
 def read_sheet_region(gray: np.ndarray, sm: SheetMarkers, meta_hint: dict | None = None, deadline: float | None = None) -> dict | None:
     H = sheet_homography(sm)
     if H is None:
@@ -534,6 +544,7 @@ def read_sheet_region(gray: np.ndarray, sm: SheetMarkers, meta_hint: dict | None
         "qr": qr_ok,
         "corners": [[round(float(x) / w, 4), round(float(y) / h, 4)] for x, y in corners],
         "markers": len(sm.markers),
+        "skew": sheet_skew(corners),
         "student_number": None,
         "answers": [],
     }
