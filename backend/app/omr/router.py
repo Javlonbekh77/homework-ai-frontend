@@ -10,6 +10,7 @@
   POST /api/lab/omr/test-sheet  multipart `image` -> test varag'idagi barcha "son + harf" juftlari
                                 ixtiyoriy `model` = "v2" (standart: harflar daftar namunalari bilan
                                 sozlangan modeldan; handwriting_v2.py) | "v1" (eski)
+  POST /api/lab/omr/written    multipart `image` -> nazorat ishi qatorlari (lokal AI, OLLAMA_URL) + kod tekshiruvi
 
 Himoya:
   * LAB_PASSWORD o'rnatilgan bo'lsa, hamma so'rovlar `X-Lab-Password` sarlavhasi bilan;
@@ -39,7 +40,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Resp
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from . import handwriting_v2
+from . import handwriting_v2, written
 from .digits import CLASSES
 from .reader import PageResult, decode_image, read_page
 from .sheet_reader import read_sheet
@@ -139,6 +140,24 @@ async def test_sheet(request: Request, image: UploadFile = File(...), model: Lit
         if model == "v2":
             out = await run_in_threadpool(handwriting_v2.reread_pairs, img, out)
     return out
+
+
+_vlm_busy = asyncio.Semaphore(1)  # lokal AI bitta rasmni o'qiydi (16 GB xotira)
+
+
+@router.post("/written", dependencies=[Depends(require_lab)])
+async def written_work(request: Request, image: UploadFile = File(...)):
+    """Nazorat ishi: lokal AI yozuvni matnga o'tkazadi, hisob va tenglamalarni kod tekshiradi."""
+    raw = await _image_bytes(request, image)
+    if _vlm_busy.locked():
+        raise HTTPException(429, "AI boshqa rasmni o'qiyapti — biroz kutib qayta yuboring")
+    async with _vlm_busy:
+        try:
+            return await run_in_threadpool(written.read_written, raw)
+        except written.VlmUnavailable as e:
+            raise HTTPException(503, "Lokal AI ulanmagan: kompyuterda Ollama ishga tushirilmagan") from e
+        except ValueError as e:
+            raise HTTPException(415, str(e)) from e
 
 
 @router.post("/read", dependencies=[Depends(require_lab)])

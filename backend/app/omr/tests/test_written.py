@@ -1,0 +1,59 @@
+"""Nazorat ishi: AI'siz qismlar — kod tekshiruvi va AI ulanmaganda javob."""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.omr import router as R
+from app.omr import written as W
+
+pytest.importorskip("sympy")
+
+
+def verdicts(lines):
+    return [(r["kind"], r["ok"]) for r in W.check_lines(lines)]
+
+
+def test_arith():
+    assert W.check_arith("75602·3+14856·4=72756") == {"ok": False, "expected": "286230"}
+    assert W.check_arith("21006 * 7 = 147042")["ok"] is True
+    assert W.check_arith("2007·9−3016·2=12031")["ok"] is True
+    assert W.check_arith("2 kunda 12000 dona") is None  # matn
+
+
+def test_lengths():
+    assert W.check_arith("Ikkinchisi=2·4cm·6mm=9cm 2mm")["ok"] is True
+    r = W.check_arith("Uchinchisi=9cm 2mm-4cm=5cm 3mm")
+    assert r == {"ok": False, "expected": "5 sm 2 mm"}
+
+
+def test_equation_chain_finds_wrong_answer():
+    rows = W.check_lines(["x/2 + x/4 = 21/2", "3x/4 = 21/2", "x = 5"])
+    assert [(r["kind"], r["ok"]) for r in rows] == [("equation", None), ("equation", True), ("answer", False)]
+    assert rows[2]["note"] == "to'g'risi x = 14"
+
+
+def test_equation_wrong_step():
+    rows = W.check_lines(["2x + 4 = 10", "2x = 14", "x = 7"])
+    assert rows[1]["ok"] is False and "qadamda" in rows[1]["note"]
+    assert rows[2]["ok"] is False  # javob boshlang'ich tenglamaga nisbatan baholanadi (to'g'risi 3)
+
+
+def test_several_problems_and_numbers():
+    assert verdicts(["1) 2x=14", "x=7", "x+3=16", "x=13", "x²-4x+4=0", "(x-2)²=0", "x=2", "4", "5·2=10"]) == [
+        ("equation", None), ("answer", True), ("equation", None), ("answer", True),
+        ("equation", None), ("equation", True), ("answer", True), ("text", None), ("arith", True)]
+
+
+def test_endpoint_without_ollama(monkeypatch):
+    monkeypatch.delenv("LAB_PASSWORD", raising=False)
+    monkeypatch.setattr(W, "OLLAMA_URL", "http://127.0.0.1:9")  # hech kim tinglamaydi
+    app = FastAPI()
+    app.include_router(R.router, prefix="/api")
+    ok, buf = cv2.imencode(".jpg", np.full((50, 50, 3), 255, np.uint8))
+    r = TestClient(app).post("/api/lab/omr/written", files={"image": ("p.jpg", buf.tobytes(), "image/jpeg")})
+    assert r.status_code == 503 and "Lokal AI" in r.json()["detail"]

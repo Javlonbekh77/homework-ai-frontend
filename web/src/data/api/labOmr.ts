@@ -109,6 +109,10 @@ export type LetterModel = "v1" | "v2";
 
 export type SheetResult = { width: number; height: number; ms: number; pairs: SheetPair[]; lone: [number, number, number, number][] };
 
+/** Nazorat ishi qatori: AI oʻqigan matn + server kodi tekshiruvi */
+export type WrittenRow = { text: string; kind: "arith" | "equation" | "answer" | "text"; ok: boolean | null; note: string | null };
+export type WrittenResult = { model: string; ms: number; rows: WrittenRow[]; summary: { ok: number; wrong: number; checked: number } };
+
 export const labOmr = {
   /** butun test varagʻini oʻqish: sahifadagi barcha juftlar (joylashuvdan qatʼi nazar) */
   testSheet: (password: string, image: Blob, model: LetterModel = "v2") => {
@@ -124,6 +128,12 @@ export const labOmr = {
     if (expectedCount) form.append("expected_count", String(expectedCount));
     const res = await request("/read-frame", password, { method: "POST", body: form, signal }, "/omr/test");
     return (await res.json()) as LiveFrame;
+  },
+  /** nazorat ishi: lokal AI (Ollama) matnga oʻtkazadi, hisob/tenglamalarni server tekshiradi */
+  written: (password: string, image: Blob) => {
+    const form = new FormData();
+    form.append("image", image, "work.jpg");
+    return call<WrittenResult>("/written", password, { method: "POST", body: form });
   },
   ping: (password: string) => call<{ ok: true; max_bytes: number }>("/ping", password),
   read: (password: string, image: Blob) => {

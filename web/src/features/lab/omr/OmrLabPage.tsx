@@ -14,6 +14,7 @@ import { LabError, labOmr, type OmrLabel, type OmrRealPage } from "@/data/api/la
 import { t } from "@/i18n";
 import { CameraCapture } from "./CameraCapture";
 import { TestSheet } from "./TestSheet";
+import { WrittenWork } from "./WrittenWork";
 import { Segmented } from "@/design/ui/Tabs";
 import { overlap, PageChooser } from "./PageChooser";
 import { useLab, type LabRead } from "./labStore";
@@ -132,7 +133,7 @@ export default function OmrLabPage() {
   const [failed, setFailed] = useState<{ blob: Blob; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [choose, setChoose] = useState<{ candidates: OmrRealPage[]; nextPage: number; labels: OmrLabel[] } | null>(null);
-  const [mode, setMode] = useState<"test" | "homework">("test");
+  const [mode, setMode] = useState<"test" | "homework" | "written">("test");
   const unauthorized = useCallback(() => {
     setPassword(null);
     toast.error(u.wrongPassword);
@@ -262,19 +263,21 @@ export default function OmrLabPage() {
       <main className="mx-auto max-w-6xl space-y-5 p-4 pb-16 md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-bold md:text-3xl">{mode === "test" ? u.live.title : u.title}</h1>
-            <p className="mt-1 text-sm text-muted">{mode === "test" ? u.live.subtitle : u.subtitle}</p>
+            <h1 className="font-display text-2xl font-bold md:text-3xl">{mode === "test" ? u.live.title : mode === "written" ? u.written.title : u.title}</h1>
+            <p className="mt-1 text-sm text-muted">{mode === "test" ? u.live.subtitle : mode === "written" ? u.written.subtitle : u.subtitle}</p>
           </div>
           <Segmented
             label={u.title}
             value={mode}
             onChange={setMode}
-            options={[{ value: "test", label: u.modeTest }, { value: "homework", label: u.modeHomework }]}
+            options={[{ value: "test", label: u.modeTest }, { value: "written", label: u.modeWritten }, { value: "homework", label: u.modeHomework }]}
           />
         </div>
 
         {mode === "test" ? (
           <TestSheet password={password} onUnauthorized={unauthorized} />
+        ) : mode === "written" ? (
+          <WrittenWork password={password} onUnauthorized={unauthorized} />
         ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* chap: kamera yoki natija */}

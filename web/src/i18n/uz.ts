@@ -1005,6 +1005,23 @@ export const uz = {
   lab: {
     modeTest: "Test",
     modeHomework: "Misollar",
+    modeWritten: "Nazorat ishi",
+    written: {
+      title: "Nazorat ishini tekshirish",
+      subtitle: "Yechim yozilgan daftar sahifasini suratga oling: AI yozuvni oʻqiydi, hisob va tenglamalarni kod tekshiradi",
+      hint: "Sahifa toʻliq, yorugʻ va tiniq tushsin. Bir sahifani oʻqish 10–60 soniya oladi.",
+      privacy: "Rasm faqat sizning kompyuteringizdagi lokal AI'ga boradi (internetga chiqmaydi).",
+      shoot: "Suratga olish",
+      gallery: "Galereyadan tanlash",
+      newPhoto: "Yangi rasm",
+      reading: (s: number) => `AI yozuvni oʻqiyapti… ${s} s`,
+      failed: "Oʻqib boʻlmadi",
+      meta: (n: number, s: number) => `${n} qator · ${s} s`,
+      legend: "✅ kod tekshirdi: toʻgʻri · ❌ xato (toʻgʻrisi koʻrsatilgan) · 📝 masala sharti · boshqalar — matn, oʻqituvchi koʻradi",
+      ok: "toʻgʻri",
+      wrong: "xato",
+      notes: {} as Record<string, string>,
+    },
     live: {
       title: "Test javoblarini oʻqish",
       subtitle: "Daftar sahifasini suratga oling: “1 d, 2 b, …” juftlari sahifaning istalgan joyida boʻlishi mumkin",
