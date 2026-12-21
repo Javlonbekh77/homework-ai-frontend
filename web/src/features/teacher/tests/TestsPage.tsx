@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, ClipboardList, Plus, ScanLine } from "lucide-react";
+import { Camera, ChevronRight, ClipboardList, Plus, ScanLine } from "lucide-react";
 import { useOmrTests } from "@/data/hooks";
 import { Card } from "@/design/ui/Card";
 import { Badge } from "@/design/ui/Badge";
@@ -18,11 +18,42 @@ export default function TestsPage() {
   const { data, isLoading, isError, refetch } = useOmrTests();
   return (
     <Page>
-      <PageHeader
-        title={s.title}
-        subtitle={s.subtitle}
-        action={<Button variant="fire" icon={<Plus className="size-4" />} onClick={() => nav("/teacher/tests/new")}>{s.create}</Button>}
-      />
+      <PageHeader title={s.title} subtitle={s.subtitle} />
+      <div className="mb-6 grid gap-3 md:grid-cols-2">
+        <Card className="flex flex-col gap-3 border-primary/30 p-5">
+          <div className="flex items-start gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-primary-soft text-primary-ink">
+              <ScanLine className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 font-semibold">
+                {s.hub.blankTitle}
+                <Badge size="sm" tone="success">{s.hub.recommended}</Badge>
+              </div>
+              <p className="mt-1 text-sm text-muted">{s.hub.blankBody}</p>
+            </div>
+          </div>
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Button variant="fire" icon={<Plus className="size-4" />} onClick={() => nav("/teacher/tests/new")}>{s.create}</Button>
+            <Button variant="secondary" icon={<ScanLine className="size-4" />} onClick={() => nav("/scan")}>{s.hub.scanAny}</Button>
+          </div>
+        </Card>
+        <Card className="flex flex-col gap-3 p-5">
+          <div className="flex items-start gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-info-soft text-info-ink">
+              <Camera className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold">{s.hub.paperTitle}</div>
+              <p className="mt-1 text-sm text-muted">{s.hub.paperBody}</p>
+            </div>
+          </div>
+          <div className="mt-auto">
+            <Button variant="secondary" onClick={() => nav("/teacher/assign?type=test")}>{s.hub.paperGo}</Button>
+          </div>
+        </Card>
+      </div>
+      <h2 className="mb-3 font-display text-lg font-semibold">{s.hub.listTitle}</h2>
       {isError ? (
         <ErrorState onRetry={() => refetch()} />
       ) : isLoading || !data ? (

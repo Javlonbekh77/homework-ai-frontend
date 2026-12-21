@@ -20,7 +20,8 @@
       (function () {
         try {
           var s = JSON.parse(localStorage.getItem("sc-ui") || "{}");
-          var m = (s.state && s.state.theme) || "system";
+          var m = (s.state && s.state.theme) || "light";
+          if (!s.version && m === "system") m = "light"; // eski standart "system" edi
           var dark = m === "dark" || (m === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
         } catch (e) {}

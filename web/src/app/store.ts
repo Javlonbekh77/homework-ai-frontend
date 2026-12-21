@@ -38,7 +38,7 @@ interface UiState {
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
-      theme: "system",
+      theme: "light", // standart — yorugʻ fon (qorongʻi faqat foydalanuvchi tanlasa)
       role: "teacher",
       signedIn: false,
       sidebarCollapsed: false,
@@ -70,7 +70,16 @@ export const useUi = create<UiState>()(
       setPushPref: (k, v) => set((s) => ({ pushPrefs: { ...s.pushPrefs, [k]: v } })),
       dismissInstall: () => set({ installDismissed: true }),
     }),
-    { name: "sc-ui" },
+    {
+      name: "sc-ui",
+      version: 1,
+      // v0 da standart "system" edi: telefon qorongʻi rejimda boʻlsa sayt ham qorongʻi ochilardi
+      migrate: (persisted, version) => {
+        const st = (persisted ?? {}) as Partial<UiState>;
+        if (version < 1 && (st.theme === "system" || !st.theme)) st.theme = "light";
+        return st as UiState;
+      },
+    },
   ),
 );
 

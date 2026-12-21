@@ -861,7 +861,17 @@ export const uz = {
   },
   sheets: {
     title: "Testlar",
-    subtitle: "Doirachali test blanklari: yarating, chop eting, telefon kamerasi bilan tekshiring",
+    subtitle: "Testlarni bir joyda tekshiring: doirachali blank (telefon kamerasi) yoki oddiy varaq (rasm)",
+    hub: {
+      blankTitle: "Doirachali blank — telefon kamerasi",
+      blankBody: "Blank yarating, chop eting. Oʻquvchilar doirachani boʻyaydi, telefon kamerasi bir zumda tekshiradi.",
+      scanAny: "Skanerlash",
+      paperTitle: "Oddiy test varaqlari — rasmdan",
+      paperBody: "Blanksiz yozilgan javoblarni suratga oling, AI kalit bilan solishtiradi.",
+      paperGo: "Rasm yuklash",
+      recommended: "Tavsiya",
+      listTitle: "Blankli testlar",
+    },
     create: "Test blanki yaratish",
     empty: "Hali test blanki yoʻq. Birinchisini yarating: chop etib, oʻquvchilarga tarqatasiz",
     open: "Blanklar",

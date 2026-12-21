@@ -29,8 +29,9 @@ export function TeacherLayout() {
     { to: "/teacher/bank", label: t.nav.bank, icon: Library },
     { to: "/teacher/profile", label: t.nav.profile, icon: UserRound },
   ];
-  // telefonda pastki menyu 5 ta element: Bosh · Sinflar · Vazifa berish · Savollar bazasi · Profil
-  return <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/review" && i.to !== "/teacher/tests")} userName="Dilnoza Karimova" profileHref="/teacher/profile" />;
+  // telefonda pastki menyu 5 ta element: Bosh · Sinflar · Vazifa berish · Tekshirish kerak · Testlar
+  // (Profil — yuqoridagi avatar, Savollar bazasi — qidiruv va profil orqali)
+  return <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/bank" && i.to !== "/teacher/profile")} userName="Dilnoza Karimova" profileHref="/teacher/profile" />;
 }
 
 export function StudentLayout() {

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { BookOpenCheck, ClipboardCheck, FileCheck2, Mic } from "lucide-react";
 import { Page } from "@/design/motion";
@@ -23,6 +23,7 @@ const TYPES: { id: HomeworkKind; icon: typeof BookOpenCheck; tone: string; soon?
 export default function AssignPage() {
   const s = useWizard();
   const [sp, setSp] = useSearchParams();
+  const nav = useNavigate();
 
   // ?type=test|control|homework va ?topic= orqali toʻgʻridan-toʻgʻri ochish
   useEffect(() => {
@@ -57,7 +58,8 @@ export default function AssignPage() {
               transition={{ delay: i * 0.05 }}
               whileHover={tp.soon ? undefined : { y: -4 }}
               whileTap={tp.soon ? undefined : { scale: 0.98 }}
-              onClick={() => s.reset(tp.id)}
+              // testlar bitta joyda: blankli va oddiy varaqli tekshiruv "Testlar" sahifasida
+              onClick={() => (tp.id === "test" ? nav("/teacher/tests") : s.reset(tp.id))}
               className={cn("card relative flex min-h-40 flex-col items-start gap-3 p-6 text-left", tp.soon ? "cursor-not-allowed opacity-60" : "hover:border-border-strong hover:shadow-soft-lg")}
             >
               <span className={cn("grid size-14 place-items-center rounded-[16px]", tp.tone)}><tp.icon className="size-7" /></span>

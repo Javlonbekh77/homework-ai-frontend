@@ -14,7 +14,6 @@ import { SkeletonPage } from "@/design/ui/Skeleton";
 import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { Page, Stagger, StaggerItem } from "@/design/motion";
 import { FlameIcon } from "@/design/Uchqun";
-import { toast } from "@/design/ui/Toast";
 import { cn } from "@/design/ui/cn";
 import { minutesAgo } from "@/features/notifications/NotificationBell";
 import { dayPart, daysUntil, fmtScore, JobCard, longDate, SectionTitle } from "../shared/bits";
@@ -54,7 +53,7 @@ export default function DashboardPage() {
           <p className="mt-1.5 text-[15px] text-muted">{data.summary_line}</p>
         </div>
         <div className="hidden gap-2 md:flex">
-          <Button variant="secondary" icon={<ClipboardCheck className="size-4" />} onClick={() => nav("/teacher/assign?type=test")}>{d.quick.test}</Button>
+          <Button variant="secondary" icon={<ClipboardCheck className="size-4" />} onClick={() => nav("/teacher/tests")}>{d.quick.test}</Button>
           <Button variant="fire" icon={<NotebookPen className="size-4" />} onClick={() => nav("/teacher/assign")}>{d.quick.assign}</Button>
         </div>
       </div>
@@ -224,9 +223,9 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 gap-2.5">
             {[
               { label: d.quick.assign, icon: NotebookPen, run: () => nav("/teacher/assign"), fire: true },
-              { label: d.quick.test, icon: ClipboardCheck, run: () => nav("/teacher/assign?type=test") },
+              { label: d.quick.test, icon: ClipboardCheck, run: () => nav("/teacher/tests") },
               { label: d.quick.cls, icon: FilePlus2, run: () => nav("/teacher/classes?new=1") },
-              { label: d.quick.blank, icon: Printer, run: () => toast.success(d.quick.blankToast) },
+              { label: d.quick.blank, icon: Printer, run: () => nav("/teacher/tests/new") },
             ].map((q) => (
               <motion.button
                 key={q.label}

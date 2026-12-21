@@ -41,7 +41,13 @@ function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
     >
       {({ isActive }) => (
         <>
-          {isActive && <motion.span layoutId="side-active" className="absolute inset-0 rounded-[14px] bg-primary-soft" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+          {/* ixcham holatda layoutId animatsiyasi butun menyu balandligiga choʻzilib qolardi — oddiy fon */}
+          {isActive &&
+            (collapsed ? (
+              <span className="absolute inset-0 rounded-[14px] bg-primary-soft" />
+            ) : (
+              <motion.span layoutId="side-active" className="absolute inset-0 rounded-[14px] bg-primary-soft" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
+            ))}
           <item.icon className="relative size-5 shrink-0" />
           {!collapsed && <span className="relative flex-1 truncate">{item.label}</span>}
           {!!item.badge && (
@@ -53,7 +59,14 @@ function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
       )}
     </NavLink>
   );
-  return collapsed ? <Tooltip content={item.label} side="right">{link}</Tooltip> : link;
+  // Tooltip (asChild) NavLink'ning funksiya-className'ini satrga aylantirib yuborardi: oʻrab beramiz
+  return collapsed ? (
+    <Tooltip content={item.label} side="right">
+      <span className="block">{link}</span>
+    </Tooltip>
+  ) : (
+    link
+  );
 }
 
 function BottomNav({ items }: { items: NavItem[] }) {
@@ -120,6 +133,18 @@ function TopNavDesktop({ items }: { items: NavItem[] }) {
   );
 }
 
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const f = () => setOn(m.matches);
+    f();
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, [query]);
+  return on;
+}
+
 export function AppShell({
   role,
   items,
@@ -139,7 +164,10 @@ export function AppShell({
   topExtra?: ReactNode;
   streak?: number;
 }) {
-  const collapsed = useUi((s) => s.sidebarCollapsed);
+  const userCollapsed = useUi((s) => s.sidebarCollapsed);
+  // 768–1023 px (planshet, kichik noutbuk): yon menyu ikonkalar bilan, ixcham holda turadi
+  const narrow = useMedia("(max-width: 1023px)");
+  const collapsed = userCollapsed || narrow;
   const toggle = useUi((s) => s.toggleSidebar);
   const teacherPlan = useUi((s) => s.teacherPlan);
   const [cmdk, setCmdk] = useState(false);
@@ -172,7 +200,7 @@ export function AppShell({
       {sidebar && (
         <motion.aside
           aria-label={t.nav.mainNav}
-          className="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-surface/70 px-3 py-4 backdrop-blur-xl lg:flex"
+          className="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-surface/70 px-3 py-4 backdrop-blur-xl md:flex"
           animate={{ width: sideW }}
           initial={false}
           transition={{ type: "spring", stiffness: 400, damping: 40 }}
@@ -203,6 +231,7 @@ export function AppShell({
           <button
             type="button"
             onClick={toggle}
+            hidden={narrow}
             aria-label={collapsed ? t.nav.expand : t.nav.collapse}
             className={cn("flex h-11 items-center gap-2 rounded-[12px] px-3 text-sm font-medium text-muted hover:bg-surface-2 hover:text-text", collapsed && "justify-center px-0")}
           >
@@ -212,10 +241,10 @@ export function AppShell({
         </motion.aside>
       )}
 
-      <div className={cn("transition-[padding] duration-300", sidebar && (collapsed ? "lg:pl-[84px]" : "lg:pl-[264px]"))}>
+      <div className={cn("transition-[padding] duration-300", sidebar && (collapsed ? "md:pl-[84px]" : "md:pl-[264px]"))}>
         <header className="sticky top-0 z-30 border-b border-transparent bg-bg/80 backdrop-blur-xl [@supports(backdrop-filter:blur(0))]:bg-bg/70">
           <div className={cn("mx-auto flex h-16 items-center gap-2 px-4 md:px-6", sidebar ? "max-w-7xl" : "max-w-6xl")}>
-            <div className={cn(sidebar && "lg:hidden")}>
+            <div className={cn(sidebar && "md:hidden")}>
               <Logo to={`/${role}`} responsive />
             </div>
             {!sidebar && <TopNavDesktop items={items} />}
@@ -260,14 +289,14 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="main" className={cn("mx-auto px-4 pt-4 md:px-6 md:pt-6", items.length ? "pb-28" : "pb-12", sidebar ? "max-w-7xl lg:pb-12" : "max-w-6xl md:pb-12")}>
+        <main id="main" className={cn("mx-auto px-4 pt-4 md:px-6 md:pt-6", items.length ? "pb-28" : "pb-12", sidebar ? "max-w-7xl md:pb-12" : "max-w-6xl md:pb-12")}>
           <InstallBanner />
           <Outlet />
         </main>
       </div>
 
       {items.length > 0 && (
-        <div className={cn(sidebar ? "lg:hidden" : "md:hidden")}>
+        <div className="md:hidden">
           <BottomNav items={mobileItems ?? items} />
         </div>
       )}
