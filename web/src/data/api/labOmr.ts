@@ -111,7 +111,16 @@ export type SheetResult = { width: number; height: number; ms: number; pairs: Sh
 
 /** Nazorat ishi qatori: AI oʻqigan matn + server kodi tekshiruvi */
 export type WrittenRow = { text: string; kind: "arith" | "equation" | "answer" | "text"; ok: boolean | null; note: string | null };
-export type WrittenResult = { model: string; ms: number; rows: WrittenRow[]; summary: { ok: number; wrong: number; checked: number } };
+/** masala boʻyicha xulosa: by=code — kalkulyator tekshirgan, by=ai — AI baholagan (oʻqituvchi koʻrsin) */
+export type WrittenProblem = { number: string; rows: number[]; verdict: "correct" | "wrong" | "unclear"; by: "code" | "ai"; reason: string | null };
+export type WrittenResult = {
+  model: string;
+  ms: number;
+  rows: WrittenRow[];
+  problems: WrittenProblem[];
+  summary: { ok: number; wrong: number; checked: number };
+  score: { total: number; correct: number; wrong: number; unclear: number };
+};
 
 export const labOmr = {
   /** butun test varagʻini oʻqish: sahifadagi barcha juftlar (joylashuvdan qatʼi nazar) */

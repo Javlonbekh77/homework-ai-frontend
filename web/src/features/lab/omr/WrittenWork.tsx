@@ -9,7 +9,7 @@ import { Button } from "@/design/ui/Button";
 import { Card } from "@/design/ui/Card";
 import { Skeleton } from "@/design/ui/Skeleton";
 import { cn } from "@/design/ui/cn";
-import { LabError, labOmr, type WrittenResult, type WrittenRow } from "@/data/api/labOmr";
+import { LabError, labOmr, type WrittenProblem, type WrittenResult, type WrittenRow } from "@/data/api/labOmr";
 import { t } from "@/i18n";
 import { fileToJpeg } from "./CameraCapture";
 
@@ -114,19 +114,30 @@ export function WrittenWork({ password, onUnauthorized }: { password: string; on
         <img src={shot.url} alt={u.imageAlt} className="mx-auto max-h-[70vh] w-auto rounded-[18px]" />
         <div className="mt-3">{buttons}</div>
       </Card>
+      <div className="space-y-5">
       <Card className="p-4 md:p-5">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-success px-2.5 py-1 font-semibold text-white">✓ {res.summary.ok}</span>
-          <span className="rounded-full bg-ember px-2.5 py-1 font-semibold text-white">✗ {res.summary.wrong}</span>
+        <p className="font-display text-2xl font-bold">{W.score(res.score.correct, res.score.total)}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          {res.score.wrong > 0 && <span className="rounded-full bg-ember px-2.5 py-1 font-semibold text-white">{W.wrongN(res.score.wrong)}</span>}
+          {res.score.unclear > 0 && <span className="rounded-full bg-gold px-2.5 py-1 font-semibold text-[#2a1a05]">{W.unclearN(res.score.unclear)}</span>}
           <span className="text-muted">{W.meta(res.rows.length, Math.round(res.ms / 1000))}</span>
         </div>
         <ul className="mt-3 divide-y divide-border">
+          {res.problems.map((p) => (
+            <Problem key={p.number + p.rows[0]} p={p} />
+          ))}
+        </ul>
+      </Card>
+      <Card className="p-4 md:p-5">
+        <p className="text-sm font-semibold">{W.lines}</p>
+        <ul className="mt-2 divide-y divide-border">
           {res.rows.map((r, i) => (
             <Row key={i} r={r} />
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted">{W.legend}</p>
       </Card>
+      </div>
     </div>
   );
 }
@@ -141,6 +152,30 @@ function Row({ r }: { r: WrittenRow }) {
         {r.note && <p className={cn("text-xs", r.ok === false ? "font-semibold text-ember-ink" : "text-muted")}>{W.notes[r.note] ?? r.note}</p>}
       </div>
       <span className="sr-only">{r.ok === true ? W.ok : r.ok === false ? W.wrong : ""}</span>
+    </li>
+  );
+}
+
+const VERDICT = {
+  correct: { mark: "✅", cls: "" },
+  wrong: { mark: "❌", cls: "bg-ember/5" },
+  unclear: { mark: "❓", cls: "bg-gold/10" },
+} as const;
+
+function Problem({ p }: { p: WrittenProblem }) {
+  const v = VERDICT[p.verdict];
+  return (
+    <li className={cn("flex items-start gap-2 rounded-lg px-1 py-2", v.cls)}>
+      <span className="w-6 shrink-0 text-center" aria-hidden>{v.mark}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">
+          {W.problem(p.number)} — {W.verdict[p.verdict]}
+          <span className={cn("ml-2 rounded-full px-1.5 py-0.5 text-[11px] font-medium", p.by === "ai" ? "bg-violet/15 text-violet-ink" : "bg-border text-muted")}>
+            {p.by === "ai" ? W.byAi : W.byCode}
+          </span>
+        </p>
+        {p.reason && <p className="break-words text-xs text-muted">{W.notes[p.reason] ?? p.reason}</p>}
+      </div>
     </li>
   );
 }

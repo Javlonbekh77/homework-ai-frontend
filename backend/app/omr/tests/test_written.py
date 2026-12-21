@@ -57,3 +57,29 @@ def test_endpoint_without_ollama(monkeypatch):
     ok, buf = cv2.imencode(".jpg", np.full((50, 50, 3), 255, np.uint8))
     r = TestClient(app).post("/api/lab/omr/written", files={"image": ("p.jpg", buf.tobytes(), "image/jpeg")})
     assert r.status_code == 503 and "Lokal AI" in r.json()["detail"]
+
+
+def test_group_and_judge_without_ai():
+    lines = ["1", "5+x-8=3", "x=6", "4", "4·3=12", "5·2=11", "5", "2 kunda 12000 dona", "4 kunda 24000 dona"]
+    rows = W.check_lines(lines)
+    groups = W.group_problems(rows)
+    assert [g["number"] for g in groups] == ["1", "4", "5"]
+    calls = []
+
+    def fake_ai(prompt):
+        calls.append(prompt)
+        return {"problems": [{"number": "5", "verdict": "wrong", "reason": "4 kunda 24000 emas, 48000"}]}
+
+    res = W.judge_problems(rows, groups, fake_ai)
+    assert [(p["number"], p["verdict"], p["by"]) for p in res] == [("1", "correct", "code"), ("4", "wrong", "code"), ("5", "wrong", "ai")]
+    assert len(calls) == 1 and "Problem 5" in calls[0] and "Problem 4" not in calls[0]  # kod hal qilganini AI'ga yubormaymiz
+
+
+def test_unnumbered_equations_split_and_unsure_ai():
+    rows = W.check_lines(["2x=14", "x=7", "x+3=16", "x=13", "Masala: olma", "javob 5"])
+    groups = W.group_problems(rows)
+    assert [g["number"] for g in groups] == ["1", "2", "3"]
+    res = W.judge_problems(rows, groups, lambda p: {"problems": [{"number": "3", "verdict": "wrong", "reason": "Shart to'liq o'qilmadi"}]})
+    assert res[2]["verdict"] == "unclear"  # AI "xato" desa-yu, sababi noaniq bo'lsa — o'qituvchi ko'rsin
+    res = W.judge_problems(rows, groups, lambda p: {})
+    assert res[2]["verdict"] == "unclear" and res[0]["verdict"] == "correct"
