@@ -9,7 +9,7 @@ import { Button } from "@/design/ui/Button";
 import { Card } from "@/design/ui/Card";
 import { Skeleton } from "@/design/ui/Skeleton";
 import { cn } from "@/design/ui/cn";
-import { LabError, labOmr, type WrittenProblem, type WrittenResult, type WrittenRow } from "@/data/api/labOmr";
+import { LabError, labOmr, writtenServer, type WrittenProblem, type WrittenResult, type WrittenRow } from "@/data/api/labOmr";
 import { t } from "@/i18n";
 import { fileToJpeg } from "./CameraCapture";
 
@@ -45,7 +45,11 @@ export function WrittenWork({ password, onUnauthorized }: { password: string; on
       });
     } catch (e) {
       if (e instanceof LabError && e.status === 401) return onUnauthorized();
-      setError(e instanceof LabError && e.status === 0 ? u.network : e instanceof Error ? e.message : W.failed);
+      setError(
+        e instanceof LabError && e.status === 503 ? W.noAi
+        : e instanceof LabError && e.status === 0 ? W.noLink
+        : e instanceof Error ? e.message : W.failed,
+      );
     } finally {
       setBusy(false);
     }
@@ -101,6 +105,7 @@ export function WrittenWork({ password, onUnauthorized }: { password: string; on
           )}
           {buttons}
           <p className="text-xs text-muted">{W.privacy}</p>
+          <p className="break-all text-[11px] text-muted">{W.server(writtenServer())}</p>
         </div>
       </Card>
     );

@@ -6,6 +6,27 @@
 import { omrApiBase } from "./omrSheet";
 
 /** VITE_API_BASE_URL boʻlmasa — skaner bilan bir xil server (deploy qilingan saytda OMR backend tunneli) */
+const AI_KEY = "smartcheck.aiApi";
+
+/**
+ * Nazorat ishi uchun lokal AI serveri (oʻqituvchi kompyuteri, tunnel orqali).
+ * Sahifa manzilidagi `?ai=https://…` eslab qolinadi va oʻchmaydi (`?ai=off` — oʻchirish).
+ * Oʻrnatilmagan boʻlsa — asosiy server.
+ */
+/** qaysi serverga yuboriladi (ekranda koʻrsatish uchun) */
+export const writtenServer = () => (aiApiBase() ?? base()).replace(/^https?:\/\//, "").replace(/\/api$/, "");
+
+export function aiApiBase(): string | null {
+  try {
+    const p = new URLSearchParams(window.location.search).get("ai");
+    if (p === "off") localStorage.removeItem(AI_KEY);
+    else if (p && /^https?:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(p)) localStorage.setItem(AI_KEY, `${p.replace(/\/$/, "")}/api`);
+    return localStorage.getItem(AI_KEY);
+  } catch {
+    return null;
+  }
+}
+
 const base = () => (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? omrApiBase();
 
 export type OmrRect = { x: number; y: number; w: number; h: number }; // 0..1, rasm oʻlchamiga nisbatan
@@ -48,13 +69,13 @@ export class LabError extends Error {
   }
 }
 
-async function request(path: string, password: string, init: RequestInit = {}, prefix = "/lab/omr"): Promise<Response> {
+async function request(path: string, password: string, init: RequestInit = {}, prefix = "/lab/omr", root = base()): Promise<Response> {
   const headers = new Headers(init.headers);
   if (password) headers.set("X-Lab-Password", password);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   let res: Response;
   try {
-    res = await fetch(`${base()}${prefix}${path}`, { ...init, headers, signal: init.signal });
+    res = await fetch(`${root}${prefix}${path}`, { ...init, headers, signal: init.signal });
   } catch {
     throw new LabError("network", 0);
   }
@@ -142,7 +163,7 @@ export const labOmr = {
   written: (password: string, image: Blob) => {
     const form = new FormData();
     form.append("image", image, "work.jpg");
-    return call<WrittenResult>("/written", password, { method: "POST", body: form });
+    return request("/written", password, { method: "POST", body: form }, "/lab/omr", aiApiBase() ?? base()).then((r) => r.json() as Promise<WrittenResult>);
   },
   ping: (password: string) => call<{ ok: true; max_bytes: number }>("/ping", password),
   read: (password: string, image: Blob) => {
