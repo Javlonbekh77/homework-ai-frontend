@@ -6,7 +6,9 @@
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "/api";
 const API_KEY = "smartcheck.omrApi";
 /** Vaqtinchalik: sinov davrida OpenCV backend shu tunnel orqali ishlaydi (doimiy server qoʻyilguncha) */
-const DEFAULT_OMR_API = "https://enhance-watched-universe-introduces.trycloudflare.com/api";
+const DEFAULT_OMR_API = "https://without-foster-weight-apache.trycloudflare.com/api";
+/** oʻchib qolgan eski tunnel manzillari: eslab qolingan boʻlsa, unutiladi */
+const DEAD_APIS = ["targeted-airports-logos-platinum", "enhance-watched-universe-introduces"];
 
 /**
  * Skaner backend manzili. Sayt (Vercel) faqat frontend: OpenCV backend boshqa joyda ishlaydi.
@@ -17,7 +19,8 @@ export function omrApiBase(): string {
   if (env) return env;
   try {
     // eski (oʻchgan) tunnel manzili eslab qolingan boʻlsa — unutamiz
-    if (localStorage.getItem(API_KEY)?.includes("targeted-airports-logos-platinum")) localStorage.removeItem(API_KEY);
+    const stored = localStorage.getItem(API_KEY);
+    if (stored && DEAD_APIS.some((d) => stored.includes(d))) localStorage.removeItem(API_KEY);
     const p = new URLSearchParams(window.location.search).get("api");
     if (p === "off") localStorage.removeItem(API_KEY);
     else if (p && /^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(p)) localStorage.setItem(API_KEY, `${p.replace(/\/$/, "")}/api`);

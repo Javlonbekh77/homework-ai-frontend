@@ -1,6 +1,7 @@
 """/api/omr/test — jonli test tekshiruvi (kamera kadri -> "1 a", "2 c", ... javoblari).
 
   POST /api/omr/test/read-frame   multipart `frame` (JPEG, uzun tomoni ~1280px) + ixtiyoriy `expected_count`
+                                  + ixtiyoriy `model` = "v1" (standart) | "v2" (daftar namunalari bilan sozlangan, sinov)
   POST /api/omr/test/results      tasdiqlangan natija (test, o'quvchi, javoblar, tuzatishlar, baho)
 
 Himoya (hozircha lab bilan bir xil):
@@ -26,6 +27,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from app.omr import handwriting_v2
 from app.omr.live_test import read_frame
 from app.omr.reader import decode_image
 from app.omr.router import require_lab
@@ -58,7 +60,12 @@ async def rate_limit(request: Request) -> None:
 
 
 @router.post("/read-frame", dependencies=[Depends(require_lab), Depends(rate_limit)])
-async def read_frame_endpoint(request: Request, frame: UploadFile = File(...), expected_count: int | None = Form(None)):
+async def read_frame_endpoint(
+    request: Request,
+    frame: UploadFile = File(...),
+    expected_count: int | None = Form(None),
+    model: Literal["v1", "v2"] = Form("v1"),
+):
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_FRAME + 64 * 1024:
         raise HTTPException(413, "Kadr juda katta (maksimum 2 MB)")
@@ -75,7 +82,10 @@ async def read_frame_endpoint(request: Request, frame: UploadFile = File(...), e
         img = await run_in_threadpool(decode_image, bytes(buf))
         if img is None:
             raise HTTPException(415, "Kadrni o'qib bo'lmadi")
-        return await run_in_threadpool(read_frame, img, expected_count)
+        result = await run_in_threadpool(read_frame, img, expected_count)
+        if model == "v2":
+            result = await run_in_threadpool(handwriting_v2.reread, img, result)
+        return result
 
 
 class AnswerIn(BaseModel):

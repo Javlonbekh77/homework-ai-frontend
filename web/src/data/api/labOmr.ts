@@ -3,7 +3,10 @@
  * Barcha soʻrovlarga `X-Lab-Password` sarlavhasi qoʻshiladi.
  */
 
-const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "/api";
+import { omrApiBase } from "./omrSheet";
+
+/** VITE_API_BASE_URL boʻlmasa — skaner bilan bir xil server (deploy qilingan saytda OMR backend tunneli) */
+const base = () => (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? omrApiBase();
 
 export type OmrRect = { x: number; y: number; w: number; h: number }; // 0..1, rasm oʻlchamiga nisbatan
 
@@ -51,7 +54,7 @@ async function request(path: string, password: string, init: RequestInit = {}, p
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   let res: Response;
   try {
-    res = await fetch(`${BASE}${prefix}${path}`, { ...init, headers, signal: init.signal });
+    res = await fetch(`${base()}${prefix}${path}`, { ...init, headers, signal: init.signal });
   } catch {
     throw new LabError("network", 0);
   }
@@ -96,16 +99,22 @@ export type SheetPair = {
   box: [number, number, number, number];
   number_box: [number, number, number, number] | null;
   letter_box: [number, number, number, number];
-  by: "cnn" | "rules";
+  by: "cnn" | "rules" | "v2";
+  /** model=v2 boʻlganda: hozirgi (eski) usul oʻqigan harf, solishtirish uchun */
+  v1_letter?: "a" | "b" | "c" | "d";
 };
+
+/** Harfni oʻqish modeli: v1 — hozirgi, v2 — daftar namunalari bilan sozlangan (sinov) */
+export type LetterModel = "v1" | "v2";
 
 export type SheetResult = { width: number; height: number; ms: number; pairs: SheetPair[]; lone: [number, number, number, number][] };
 
 export const labOmr = {
   /** butun test varagʻini oʻqish: sahifadagi barcha juftlar (joylashuvdan qatʼi nazar) */
-  testSheet: (password: string, image: Blob) => {
+  testSheet: (password: string, image: Blob, model: LetterModel = "v1") => {
     const form = new FormData();
     form.append("image", image, "sheet.jpg");
+    form.append("model", model);
     return call<SheetResult>("/test-sheet", password, { method: "POST", body: form });
   },
   /** /api/omr/test/read-frame — bitta kamera kadri */

@@ -1,0 +1,3 @@
+.emnist_*.npz
+model_B.pt
+__pycache__/

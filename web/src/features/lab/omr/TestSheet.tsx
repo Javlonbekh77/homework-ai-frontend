@@ -6,13 +6,14 @@ import { Card, CardHeader } from "@/design/ui/Card";
 import { Input } from "@/design/ui/Field";
 import { Skeleton } from "@/design/ui/Skeleton";
 import { cn } from "@/design/ui/cn";
-import { LabError, labOmr, type SheetPair, type SheetResult } from "@/data/api/labOmr";
+import { LabError, labOmr, type LetterModel, type SheetPair, type SheetResult } from "@/data/api/labOmr";
 import { t } from "@/i18n";
 import { fileToJpeg } from "./CameraCapture";
 
 const u = t.lab;
 const L = t.lab.live;
 const UNSURE = 0.6;
+const MODEL_KEY = "smartcheck.lab.letterModel";
 
 type Tone = "ok" | "bad" | "unsure" | "read";
 
@@ -84,27 +85,47 @@ export function TestSheet({ password, onUnauthorized }: { password: string; onUn
   const galInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [shot, setShot] = useState<{ url: string; res: SheetResult } | null>(null);
+  const [shot, setShot] = useState<{ url: string; blob: Blob; res: SheetResult } | null>(null);
+  const [model, setModelState] = useState<LetterModel>(() => (localStorage.getItem(MODEL_KEY) === "v2" ? "v2" : "v1"));
   const [keyRaw, setKeyRaw] = useState("");
   const keyStr = keyRaw.toLowerCase().replace(/[^a-z]/g, "");
   const keyBad = /[^abcd]/.test(keyStr);
   const key = keyBad ? "" : keyStr;
 
-  const read = async (f: File | undefined) => {
-    if (!f) return;
+  const send = async (blob: Blob, m: LetterModel) => {
     setBusy(true);
     setError(null);
     try {
-      const blob = await fileToJpeg(f);
-      const res = await labOmr.testSheet(password, blob);
-      if (shot) URL.revokeObjectURL(shot.url);
-      setShot({ url: URL.createObjectURL(blob), res });
+      const res = await labOmr.testSheet(password, blob, m);
+      setShot((prev) => {
+        if (prev && prev.blob === blob) return { ...prev, res };
+        if (prev) URL.revokeObjectURL(prev.url);
+        return { url: URL.createObjectURL(blob), blob, res };
+      });
     } catch (e) {
       if (e instanceof LabError && e.status === 401) return onUnauthorized();
       setError(e instanceof LabError && e.status === 0 ? u.network : e instanceof Error ? e.message : L.failed);
     } finally {
       setBusy(false);
     }
+  };
+
+  const read = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      await send(await fileToJpeg(f), model);
+    } catch (e) {
+      setBusy(false);
+      setError(e instanceof Error ? e.message : L.failed);
+    }
+  };
+
+  // model almashtirilsa, oʻsha rasm qayta oʻqiladi — ikkalasini bir rasmda solishtirish uchun
+  const setModel = (m: LetterModel) => {
+    setModelState(m);
+    localStorage.setItem(MODEL_KEY, m);
+    if (shot && !busy) void send(shot.blob, m);
   };
 
   const reset = () => {
@@ -166,6 +187,26 @@ export function TestSheet({ password, onUnauthorized }: { password: string; onUn
 
       <aside className="space-y-5">
         <Card className="p-4 md:p-5">
+          <p className="mb-2 text-sm font-semibold">{L.modelLabel}</p>
+          <div role="radiogroup" aria-label={L.modelLabel} className="grid grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1">
+            {(["v1", "v2"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={model === m}
+                disabled={busy}
+                onClick={() => setModel(m)}
+                className={cn(
+                  "h-10 rounded-[10px] text-sm font-semibold transition-colors",
+                  model === m ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text",
+                )}
+              >
+                {m === "v1" ? L.modelV1 : L.modelV2}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 mb-4 text-xs text-muted">{L.modelHint}</p>
           <Input
             label={L.keyLabel}
             placeholder={L.keyPlaceholder}
@@ -191,7 +232,7 @@ export function TestSheet({ password, onUnauthorized }: { password: string; onUn
           <Card className="p-4 md:p-5">
             <CardHeader
               title={key ? L.score(correct, key.length) : L.pairs(pairs.length)}
-              subtitle={`${L.ms(shot.res.ms)} · ${pairs[0]?.by === "rules" ? L.byRules : L.byCnn}`}
+              subtitle={`${L.ms(shot.res.ms)} · ${pairs.some((p) => p.by === "v2") ? L.byV2 : pairs[0]?.by === "rules" ? L.byRules : L.byCnn}`}
               className="mb-3"
             />
             {warnings.length > 0 && (
@@ -225,6 +266,9 @@ export function TestSheet({ password, onUnauthorized }: { password: string; onUn
                           <span className={cn("text-xs", p.letter_conf < UNSURE ? "font-semibold text-gold-ink" : "text-muted")}>
                             {Math.round(p.letter_conf * 100)}%
                           </span>
+                          {p.v1_letter && p.v1_letter !== p.letter && (
+                            <span className="ml-1.5 text-xs font-semibold text-gold-ink">{L.oldLetter(p.v1_letter)}</span>
+                          )}
                         </td>
                         {key && <td className="py-1.5 font-semibold">{p.number && p.number <= key.length ? key[p.number - 1] : "—"}</td>}
                       </tr>

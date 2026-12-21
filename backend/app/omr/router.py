@@ -8,6 +8,8 @@
   POST /api/lab/omr/real     asl surat -> tests/real/NN_x.jpg, to'g'ri javoblar -> labels.csv
 
   POST /api/lab/omr/test-sheet  multipart `image` -> test varag'idagi barcha "son + harf" juftlari
+                                ixtiyoriy `model` = "v1" (standart) | "v2" (harflar daftar namunalari bilan
+                                sozlangan modeldan, sinov; handwriting_v2.py)
 
 Himoya:
   * LAB_PASSWORD o'rnatilgan bo'lsa, hamma so'rovlar `X-Lab-Password` sarlavhasi bilan;
@@ -30,12 +32,14 @@ import time
 import uuid
 from collections import OrderedDict
 from pathlib import Path
+from typing import Literal
 
 import cv2
-from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from . import handwriting_v2
 from .digits import CLASSES
 from .reader import PageResult, decode_image, read_page
 from .sheet_reader import read_sheet
@@ -124,14 +128,17 @@ async def _image_bytes(request: Request, image: UploadFile) -> bytes:
 
 
 @router.post("/test-sheet", dependencies=[Depends(require_lab)])
-async def test_sheet(request: Request, image: UploadFile = File(...)):
+async def test_sheet(request: Request, image: UploadFile = File(...), model: Literal["v1", "v2"] = Form("v1")):
     raw = await _image_bytes(request, image)
     async with _busy:
         img = await run_in_threadpool(decode_image, raw)
         if img is None:
             raise HTTPException(415, "Rasmni o'qib bo'lmadi (JPEG, PNG yoki WebP yuboring)")
         result = await run_in_threadpool(read_sheet, img)
-    return result.to_json()
+        out = result.to_json()
+        if model == "v2":
+            out = await run_in_threadpool(handwriting_v2.reread_pairs, img, out)
+    return out
 
 
 @router.post("/read", dependencies=[Depends(require_lab)])
