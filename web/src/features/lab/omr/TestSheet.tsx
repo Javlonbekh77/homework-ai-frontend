@@ -13,7 +13,7 @@ import { fileToJpeg } from "./CameraCapture";
 const u = t.lab;
 const L = t.lab.live;
 const UNSURE = 0.6;
-const MODEL_KEY = "smartcheck.lab.letterModel";
+const MODEL_KEY = "smartcheck.lab.letterModel2"; // yangi kalit: endi standart — v2
 
 type Tone = "ok" | "bad" | "unsure" | "read";
 
@@ -86,7 +86,7 @@ export function TestSheet({ password, onUnauthorized }: { password: string; onUn
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shot, setShot] = useState<{ url: string; blob: Blob; res: SheetResult } | null>(null);
-  const [model, setModelState] = useState<LetterModel>(() => (localStorage.getItem(MODEL_KEY) === "v2" ? "v2" : "v1"));
+  const [model, setModelState] = useState<LetterModel>(() => (localStorage.getItem(MODEL_KEY) === "v1" ? "v1" : "v2"));
   const [keyRaw, setKeyRaw] = useState("");
   const keyStr = keyRaw.toLowerCase().replace(/[^a-z]/g, "");
   const keyBad = /[^abcd]/.test(keyStr);

@@ -163,10 +163,12 @@ def test_read_frame_ok(client):
                     files={"frame": ("f.jpg", data, "image/jpeg")}, data={"expected_count": "10"})
     assert r.status_code == 200, r.text
     body = r.json()
-    assert set(body) == {"page_found", "quality", "rows", "ms"}
+    assert set(body) == {"page_found", "quality", "rows", "ms", "model"}  # model: standart "v2" (handwriting_v2)
+    assert body["model"] == "v2"
     assert len(body["rows"]) == 10
     row = body["rows"][0]
-    assert set(row) == {"index", "number_read", "number_conf", "letter", "letter_conf", "letter_box", "row_box"}
+    # v2: solishtirish uchun eski o'qilgan qiymatlar "v1" da
+    assert set(row) == {"index", "number_read", "number_conf", "letter", "letter_conf", "letter_box", "row_box", "v1"}
     assert all(0 <= v <= 1 for v in row["letter_box"] + row["row_box"])
     assert body["ms"] < 300
 

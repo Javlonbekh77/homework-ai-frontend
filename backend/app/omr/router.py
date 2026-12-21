@@ -8,8 +8,8 @@
   POST /api/lab/omr/real     asl surat -> tests/real/NN_x.jpg, to'g'ri javoblar -> labels.csv
 
   POST /api/lab/omr/test-sheet  multipart `image` -> test varag'idagi barcha "son + harf" juftlari
-                                ixtiyoriy `model` = "v1" (standart) | "v2" (harflar daftar namunalari bilan
-                                sozlangan modeldan, sinov; handwriting_v2.py)
+                                ixtiyoriy `model` = "v2" (standart: harflar daftar namunalari bilan
+                                sozlangan modeldan; handwriting_v2.py) | "v1" (eski)
 
 Himoya:
   * LAB_PASSWORD o'rnatilgan bo'lsa, hamma so'rovlar `X-Lab-Password` sarlavhasi bilan;
@@ -128,7 +128,7 @@ async def _image_bytes(request: Request, image: UploadFile) -> bytes:
 
 
 @router.post("/test-sheet", dependencies=[Depends(require_lab)])
-async def test_sheet(request: Request, image: UploadFile = File(...), model: Literal["v1", "v2"] = Form("v1")):
+async def test_sheet(request: Request, image: UploadFile = File(...), model: Literal["v1", "v2"] = Form("v2")):
     raw = await _image_bytes(request, image)
     async with _busy:
         img = await run_in_threadpool(decode_image, raw)

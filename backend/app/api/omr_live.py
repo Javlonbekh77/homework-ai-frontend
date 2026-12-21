@@ -1,7 +1,7 @@
 """/api/omr/test — jonli test tekshiruvi (kamera kadri -> "1 a", "2 c", ... javoblari).
 
   POST /api/omr/test/read-frame   multipart `frame` (JPEG, uzun tomoni ~1280px) + ixtiyoriy `expected_count`
-                                  + ixtiyoriy `model` = "v1" (standart) | "v2" (daftar namunalari bilan sozlangan, sinov)
+                                  + ixtiyoriy `model` = "v2" (standart: harf daftar namunalari bilan sozlangan modeldan) | "v1" (eski)
   POST /api/omr/test/results      tasdiqlangan natija (test, o'quvchi, javoblar, tuzatishlar, baho)
 
 Himoya (hozircha lab bilan bir xil):
@@ -64,7 +64,7 @@ async def read_frame_endpoint(
     request: Request,
     frame: UploadFile = File(...),
     expected_count: int | None = Form(None),
-    model: Literal["v1", "v2"] = Form("v1"),
+    model: Literal["v1", "v2"] = Form("v2"),
 ):
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_FRAME + 64 * 1024:

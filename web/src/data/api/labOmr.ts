@@ -104,14 +104,14 @@ export type SheetPair = {
   v1_letter?: "a" | "b" | "c" | "d";
 };
 
-/** Harfni oʻqish modeli: v1 — hozirgi, v2 — daftar namunalari bilan sozlangan (sinov) */
+/** Harfni oʻqish modeli: v2 — daftar namunalari bilan sozlangan (standart), v1 — eski */
 export type LetterModel = "v1" | "v2";
 
 export type SheetResult = { width: number; height: number; ms: number; pairs: SheetPair[]; lone: [number, number, number, number][] };
 
 export const labOmr = {
   /** butun test varagʻini oʻqish: sahifadagi barcha juftlar (joylashuvdan qatʼi nazar) */
-  testSheet: (password: string, image: Blob, model: LetterModel = "v1") => {
+  testSheet: (password: string, image: Blob, model: LetterModel = "v2") => {
     const form = new FormData();
     form.append("image", image, "sheet.jpg");
     form.append("model", model);
