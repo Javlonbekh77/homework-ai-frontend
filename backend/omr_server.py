@@ -1,0 +1,39 @@
+"""Faqat OMR qismi: alohida, yengil server (Render bepul rejasi uchun: 512 MB, Firebase/bot/torch'siz).
+
+Ishga tushirish:  uvicorn omr_server:app --host 0.0.0.0 --port $PORT
+Yo'llar main.py dagi bilan bir xil:
+  /api/omr/sheet/read-frame   doirachali blank skaneri
+  /api/omr/test/read-frame    jonli test tekshiruvi
+  /api/lab/omr/*              sinov laboratoriyasi
+  /health                     Render tekshiruvi
+"""
+from __future__ import annotations
+
+import logging
+import os
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.omr_live import router as omr_live_router
+from app.api.omr_sheet import router as omr_sheet_router
+from app.omr.router import router as lab_omr_router
+
+logging.basicConfig(level=logging.INFO)
+
+app = FastAPI(title="SmartCheck OMR", docs_url=None, redoc_url=None)
+app.add_middleware(
+    CORSMiddleware,
+    # sayt (Vercel) va mahalliy ishlab chiqish; OMR_CORS bilan o'zgartirish mumkin
+    allow_origins=os.getenv("OMR_CORS", "*").split(","),
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
+app.include_router(omr_sheet_router, prefix="/api")
+app.include_router(omr_live_router, prefix="/api")
+app.include_router(lab_omr_router, prefix="/api")
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"ok": True}
