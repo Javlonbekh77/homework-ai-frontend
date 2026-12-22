@@ -7,11 +7,10 @@ import os
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
-from google import genai
 from pydantic import ValidationError
 
 from .firebase_service import get_db
-from .gemini_service import get_client
+from . import local_ai
 from .schemas import AIExtractionResult
 
 logger = logging.getLogger(__name__)
@@ -41,19 +40,8 @@ For each question:
 Return data strictly matching the requested JSON schema.
 """
 
-def _image_input(image_path: str) -> dict:
-    path = Path(image_path)
-    mime_type = mimetypes.guess_type(path.name)[0] or "image/jpeg"
-    image_b64 = base64.b64encode(path.read_bytes()).decode("utf-8")
-    return {
-        "inline_data": {
-            "mime_type": mime_type,
-            "data": image_b64
-        }
-    }
-
 def _get_model_name() -> str:
-    return os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
+    return local_ai.MODEL
 
 async def log_ai_request(
     teacher_id: str,
@@ -90,7 +78,6 @@ async def extract_questions_from_material(
 ) -> AIExtractionResult:
     start_time = time.time()
     model_name = _get_model_name()
-    client = get_client()
 
     skills_desc = "\n".join([
         f"- Slug: {s['slug']} | Name: {s['name']} | Description: {s.get('description', '')}"
@@ -102,73 +89,24 @@ async def extract_questions_from_material(
         f"Topic: {topic_name}\n"
         f"Allowed Skills for this Topic:\n{skills_desc}\n\n"
     )
-
     if text_content:
         user_task += f"Teacher Material Text Content:\n{text_content}\n\n"
     else:
         user_task += "Teacher Material is provided in the uploaded image.\n\n"
-
     user_task += "Please analyze the material, extract all questions, solve them, and return the structured JSON result."
 
-    contents = [user_task]
-    if image_path:
-        contents.append(_image_input(image_path))
-
-    async def _request():
-        return await client.aio.models.generate_content(
-            model=model_name,
-            contents=contents,
-            config={
-                "system_instruction": QUESTION_EXTRACTION_SYSTEM_PROMPT,
-                "response_mime_type": "application/json",
-                "response_schema": AIExtractionResult.model_json_schema(),
-                "temperature": 0.1,
-                "thinking_config": {"thinking_budget": 0}
-            }
-        )
-
     try:
-        interaction = await asyncio.wait_for(_request(), timeout=70.0)
-        output_text = ""
-        try:
-            output_text = interaction.text
-        except Exception:
-            if hasattr(interaction, "candidates") and interaction.candidates:
-                output_text = interaction.candidates[0].content.parts[0].text
-
-        if not output_text or not output_text.strip():
-            raise RuntimeError("Gemini returned empty text")
-
-        # Parse JSON
-        import json
-        from .gemini_service import _strip_json_fence
-        clean_text = _strip_json_fence(output_text)
-        payload = json.loads(clean_text)
-        
+        # Lokal AI (Ollama structured output): javob shu JSON Schema'ga mos bo'ladi
+        payload = await local_ai.run(
+            local_ai.chat_json, user_task, [image_path] if image_path else None,
+            system=QUESTION_EXTRACTION_SYSTEM_PROMPT, fmt=AIExtractionResult.model_json_schema(),
+        )
         result = AIExtractionResult.model_validate(payload)
-        
-        # Log success
-        latency = time.time() - start_time
-        await log_ai_request(
-            teacher_id=teacher_id,
-            model=model_name,
-            latency=latency,
-            status="success",
-            num_questions=len(result.questions)
-        )
+        await log_ai_request(teacher_id=teacher_id, model=model_name, latency=time.time() - start_time,
+                             status="success", num_questions=len(result.questions))
         return result
-
-    except Exception as e:
-        latency = time.time() - start_time
-        await log_ai_request(
-            teacher_id=teacher_id,
-            model=model_name,
-            latency=latency,
-            status="error",
-            num_questions=0,
-            error_msg=str(e)
-        )
+    except (local_ai.VlmUnavailable, ValidationError, ValueError) as e:
+        await log_ai_request(teacher_id=teacher_id, model=model_name, latency=time.time() - start_time,
+                             status="error", num_questions=0, error_msg=str(e))
         logger.error(f"Error extracting questions: {e}")
-        raise e
-    finally:
-        client.close()
+        raise

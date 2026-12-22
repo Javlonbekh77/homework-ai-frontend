@@ -40,7 +40,7 @@ export default function DashboardPage() {
     { key: "checked", label: d.kpi.checked, value: <CountUp to={data.kpis.checked.value} />, trend: data.kpis.checked.trend, color: "var(--primary)" },
     { key: "avg", label: d.kpi.avg, value: <CountUp to={data.kpis.avg_score.value} decimals={1} format={(n) => fmtScore(n)} />, trend: data.kpis.avg_score.trend, color: "var(--success)" },
     { key: "rate", label: d.kpi.rate, value: <><CountUp to={Math.round(data.kpis.submission_rate.value * 100)} />%</>, trend: data.kpis.submission_rate.trend, color: "var(--info)" },
-    { key: "review", label: d.kpi.review, value: <CountUp to={data.kpis.to_review.value} />, trend: data.kpis.to_review.trend, color: "var(--ember)", href: "/teacher/review" },
+    { key: "review", label: d.kpi.review, value: <CountUp to={data.kpis.to_review.value} />, trend: data.kpis.to_review.trend, color: "var(--ember)", href: "/teacher/pending" },
   ];
 
   return (
@@ -53,8 +53,8 @@ export default function DashboardPage() {
           <p className="mt-1.5 text-[15px] text-muted">{data.summary_line}</p>
         </div>
         <div className="hidden gap-2 md:flex">
-          <Button variant="secondary" icon={<ClipboardCheck className="size-4" />} onClick={() => nav("/teacher/tests")}>{d.quick.test}</Button>
-          <Button variant="fire" icon={<NotebookPen className="size-4" />} onClick={() => nav("/teacher/assign")}>{d.quick.assign}</Button>
+          <Button variant="secondary" icon={<ClipboardCheck className="size-4" />} onClick={() => nav("/teacher/check/test")}>{d.quick.test}</Button>
+          <Button variant="fire" icon={<NotebookPen className="size-4" />} onClick={() => nav("/teacher/check")}>{d.quick.assign}</Button>
         </div>
       </div>
 
@@ -79,7 +79,7 @@ export default function DashboardPage() {
         </motion.div>
 
         <Card className="p-5 lg:col-span-4">
-          <SectionTitle title={d.jobs.title} action={<Link to="/teacher/assign?type=control" className="text-sm font-semibold text-primary-ink hover:underline">+</Link>} />
+          <SectionTitle title={d.jobs.title} action={<Link to="/teacher/check/control" className="text-sm font-semibold text-primary-ink hover:underline">+</Link>} />
           {data.jobs.length ? (
             <div className="space-y-3">
               {data.jobs.slice(0, 2).map((j) => <JobCard key={j.id} job={j} compact={data.jobs.length > 1} />)}
@@ -159,7 +159,7 @@ export default function DashboardPage() {
             title={d.hardest.title}
             subtitle={d.hardest.subtitle}
             action={
-              <Button size="sm" variant="soft" aria-label={d.hardest.cta} icon={<Repeat2 className="size-4" />} onClick={() => nav(`/teacher/assign?topic=${data.hardest_topics[0].topic_id}`)}>
+              <Button size="sm" variant="soft" aria-label={d.hardest.cta} icon={<Repeat2 className="size-4" />} onClick={() => nav("/teacher/check/homework")}>
                 <span className="hidden sm:inline">{d.hardest.cta}</span>
               </Button>
             }
@@ -225,8 +225,8 @@ export default function DashboardPage() {
           <SectionTitle title={d.quick.title} />
           <div className="grid grid-cols-2 gap-2.5">
             {[
-              { label: d.quick.assign, icon: NotebookPen, run: () => nav("/teacher/assign"), fire: true },
-              { label: d.quick.test, icon: ClipboardCheck, run: () => nav("/teacher/tests") },
+              { label: d.quick.assign, icon: NotebookPen, run: () => nav("/teacher/check"), fire: true },
+              { label: d.quick.test, icon: ClipboardCheck, run: () => nav("/teacher/check/test") },
               { label: d.quick.cls, icon: FilePlus2, run: () => nav("/teacher/classes?new=1") },
               { label: d.quick.blank, icon: Printer, run: () => nav("/teacher/tests/new") },
             ].map((q) => (

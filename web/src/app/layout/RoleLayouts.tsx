@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
-import { BookOpenCheck, ClipboardList, Dumbbell, Home, Library, ListChecks, MessageCircleHeart, NotebookPen, Upload, UserRound, Users } from "lucide-react";
+import { ClipboardCheck, Dumbbell, Hourglass, Home, Library, ListChecks, MessageCircleHeart, Upload, UserRound, Users } from "lucide-react";
 import { AppShell, type NavItem } from "./AppShell";
-import { useReviewQueue } from "@/data/hooks";
+import { PendingWatcher } from "@/features/teacher/tasks/PendingPage";
+import { useTasks } from "@/features/teacher/tasks/taskStore";
 import { useUi } from "@/app/store";
 import { t } from "@/i18n";
 import type { Role } from "@/data/types";
@@ -19,19 +20,22 @@ function useEnsureRole(role: Role) {
 
 export function TeacherLayout() {
   useEnsureRole("teacher");
-  const { data: queue } = useReviewQueue();
+  const running = useTasks((s) => s.pending.filter((p) => !p.finished).length);
   const items: NavItem[] = [
     { to: "/teacher", label: t.nav.home, icon: Home, end: true },
     { to: "/teacher/classes", label: t.nav.classes, icon: Users },
-    { to: "/teacher/assign", label: t.nav.assign, icon: NotebookPen, center: true },
-    { to: "/teacher/review", label: t.nav.review, icon: BookOpenCheck, badge: queue?.length },
-    { to: "/teacher/tests", label: t.nav.tests, icon: ClipboardList },
+    { to: "/teacher/check", label: t.nav.check, icon: ClipboardCheck, center: true },
+    { to: "/teacher/pending", label: t.nav.pending, icon: Hourglass, badge: running || undefined },
     { to: "/teacher/bank", label: t.nav.bank, icon: Library },
     { to: "/teacher/profile", label: t.nav.profile, icon: UserRound },
   ];
-  // telefonda pastki menyu 5 ta element: Bosh · Sinflar · Vazifa berish · Tekshirish kerak · Testlar
-  // (Profil — yuqoridagi avatar, Savollar bazasi — qidiruv va profil orqali)
-  return <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/bank" && i.to !== "/teacher/profile")} userName="Dilnoza Karimova" profileHref="/teacher/profile" />;
+  // telefonda pastki menyu 5 ta: Bosh · Sinflar · Tekshirish · Kutilayotganlar · Profil (Savollar bazasi — qidiruv orqali)
+  return (
+    <>
+      <PendingWatcher />
+      <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/bank")} userName="Dilnoza Karimova" profileHref="/teacher/profile" />
+    </>
+  );
 }
 
 export function StudentLayout() {

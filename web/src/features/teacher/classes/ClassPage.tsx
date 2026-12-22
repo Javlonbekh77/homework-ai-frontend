@@ -21,6 +21,8 @@ import { Page, Stagger, StaggerItem } from "@/design/motion";
 import { cn } from "@/design/ui/cn";
 import { useUi } from "@/app/store";
 import { ClassInvite } from "./CreateClassForm";
+import { TaskList } from "../tasks/TaskList";
+import { useTasks } from "../tasks/taskStore";
 import { fmtScore, PageHeader, pct, ScorePill, SectionTitle, shortDate, StatusChip } from "../shared/bits";
 import type { ClassDetail, Student } from "@/data/types";
 import { t } from "@/i18n";
@@ -152,7 +154,20 @@ function JournalTab({ detail }: { detail: ClassDetail }) {
 }
 
 function HomeworksTab({ detail }: { detail: ClassDetail }) {
-  if (!detail.homeworks.length) return <EmptyState title={t.teacher.deadlines.empty} />;
+  return (
+    <div className="space-y-8">
+      <TaskList kind="homework" classId={detail.cls.id} />
+      {detail.homeworks.length > 0 && (
+        <section>
+          <SectionTitle title={t.tasks.archive} />
+          <ArchiveList detail={detail} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function ArchiveList({ detail }: { detail: ClassDetail }) {
   return (
     <Stagger as="ul" className="space-y-3">
       {detail.homeworks.map((h) => {
@@ -264,6 +279,7 @@ export default function ClassPage() {
   const tab = sp.get("tab") ?? "students";
   const { data, isLoading, isError, refetch } = useClassDetail(id);
   const [invite, setInvite] = useState(false);
+  const taskCount = useTasks((s) => s.tasks.filter((x) => x.kind === "homework" && x.class_id === id).length);
 
   if (isLoading) return <SkeletonPage />;
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />;
@@ -286,7 +302,7 @@ export default function ClassPage() {
         items={[
           { value: "students", label: c.tabs.students, count: data.students.length },
           { value: "journal", label: c.tabs.journal },
-          { value: "homeworks", label: c.tabs.homeworks, count: data.homeworks.length },
+          { value: "homeworks", label: c.tabs.homeworks, count: taskCount + data.homeworks.length },
           { value: "analysis", label: c.tabs.analysis },
         ]}
       >

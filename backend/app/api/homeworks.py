@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 from ..services.firebase_service import get_db
-from ..services.gemini_service import extract_book_problems, evaluate_homework
+from ..services.vision_service import extract_book_problems, evaluate_homework
 from ..models.api_schemas import (
     HomeworkBankAssignRequest,
     HomeworkDraftRequest,
@@ -1039,7 +1039,7 @@ async def submit_homework(
     if not answer_key:
         raise HTTPException(status_code=500, detail="Homework has no approved answer key")
 
-    # Temp file for Gemini
+    # Vaqtinchalik fayl (lokal AI uchun)
     ext = os.path.splitext(image.filename)[1] or ".jpg"
     with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
         content = await image.read()

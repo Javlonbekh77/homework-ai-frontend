@@ -17,8 +17,8 @@ from aiogram.types import (
 )
 
 from ..services.firebase_service import get_db
-from ..services.gemini_service import (
-    GeminiAnalysisError,
+from ..services.vision_service import (
+    VisionAnalysisError,
     evaluate_homework,
     extract_book_problems,
 )
@@ -265,9 +265,9 @@ async def handle_book_photo(message: Message, state: FSMContext) -> None:
         for chunk in chunks[1:]:
             await message.answer(chunk)
 
-    except GeminiAnalysisError as exc:
+    except VisionAnalysisError as exc:
         logging.error("Book extraction error: %s", exc, exc_info=True)
-        await status_msg.edit_text(_gemini_error_message(exc))
+        await status_msg.edit_text(_vision_error_message(exc))
     except Exception as exc:
         logging.error("Book photo handling error: %s", exc, exc_info=True)
         await status_msg.edit_text("Darslik rasmini o'qishda xatolik yuz berdi. Iltimos, qayta urinib ko'ring.")
@@ -350,9 +350,9 @@ async def handle_homework_photo(message: Message, state: FSMContext) -> None:
         for chunk in chunks[1:]:
             await message.answer(chunk)
 
-    except GeminiAnalysisError as exc:
+    except VisionAnalysisError as exc:
         logging.error("Homework evaluation error: %s", exc, exc_info=True)
-        await status_msg.edit_text(_gemini_error_message(exc))
+        await status_msg.edit_text(_vision_error_message(exc))
     except Exception as exc:
         logging.error("Homework photo handling error: %s", exc, exc_info=True)
         await status_msg.edit_text("Homework rasmini tekshirishda xatolik yuz berdi. Iltimos, qayta urinib ko'ring.")
@@ -434,15 +434,10 @@ def _split_message(text: str, limit: int = 3900) -> Iterable[str]:
         yield remaining
 
 
-def _gemini_error_message(exc: Exception) -> str:
+def _vision_error_message(exc: Exception) -> str:
     error_text = str(exc).lower()
-    if "timed out" in error_text:
-        return "Gemini javobi kechikdi. Iltimos, birozdan keyin yana urinib ko'ring."
-    if "invalid json" in error_text or "schema" in error_text:
-        return (
-            "Gemini javobini to'g'ri formatda o'qiy olmadim. "
-            "Iltimos, rasmni aniqroq qilib qayta yuboring."
-        )
+    if "lokal ai" in error_text:
+        return "Tekshiruvchi AI hozir o'chiq (o'qituvchi kompyuteri). Birozdan keyin yana urinib ko'ring."
     return (
         "Rasmni yetarlicha aniq tahlil qila olmadim. "
         "Iltimos, yorug'roq joyda, kamerani daftar ustiga to'g'ri tutib qayta suratga oling."

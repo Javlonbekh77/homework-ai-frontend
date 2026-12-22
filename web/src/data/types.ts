@@ -232,6 +232,8 @@ export interface BackgroundJob {
   stage: 0 | 1 | 2 | 3; // Yuklandi → Oʻqilmoqda → Tekshirilmoqda → Tayyor
   started_at: ISODate;
   fast?: boolean;
+  /** lokal AI topshirigʻi toʻxtagan boʻlsa (masalan, AI oʻchiq) */
+  error?: string | null;
 }
 
 export interface JobResultRow {
@@ -241,7 +243,27 @@ export interface JobResultRow {
   correct: number;
   total: number;
   uncertain: number;
+  /** lokal AI natijasi: savolma-savol (test) yoki masalama-masala (nazorat ishi) */
+  detail?: JobResultDetail[];
+  /** lokal AI: har sahifada misol/savol raqami joyi (0..1) — rasm ustida ✓/✗ */
+  pages?: JobPage[];
+  error?: string;
 }
+
+export interface JobMark {
+  label: string;
+  /** [x1, y1, x2, y2] — rasm oʻlchamiga nisbatan 0..1 */
+  box: [number, number, number, number];
+  status: "correct" | "incorrect" | "uncertain" | "missing" | string;
+}
+export interface JobPage {
+  index: number;
+  marks: JobMark[];
+}
+
+export type JobResultDetail =
+  | { question: string; expected: string; answer: string; status: string }
+  | EvaluatedProblem;
 
 export interface ActivityItem {
   id: ID;

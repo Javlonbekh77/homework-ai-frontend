@@ -24,6 +24,7 @@ from app.services.firebase_service import (
     init_firebase,
     is_firebase_ready,
 )
+from app.services import local_ai
 from app.api import auth, checkers, classes, homeworks, math_learning, tutor, users
 from app.bot.handlers import BOT_HANDLER_VERSION, router as bot_router
 
@@ -174,6 +175,14 @@ try:
 except ImportError as exc:  # pragma: no cover
     logging.warning("Natijalarni Telegram'ga yuborish o'chirilgan: %s", exc)
 
+# Lokal AI (Ollama, Qwen2.5-VL) bilan tekshiruvlar (/api/ai) — Gemini o'rniga
+try:
+    from app.api.ai_check import router as ai_check_router
+
+    app.include_router(ai_check_router, prefix="/api")
+except ImportError as exc:  # pragma: no cover
+    logging.warning("Lokal AI tekshiruvlari o'chirilgan: %s", exc)
+
 
 @app.post("/api/bot/webhook")
 async def telegram_bot_webhook(request: Request):
@@ -228,7 +237,7 @@ async def health_check():
             "has_telegram_bot_token": bool(os.getenv("TELEGRAM_BOT_TOKEN")),
             "has_telegram_web_app_url": bool(os.getenv("TELEGRAM_WEB_APP_URL")),
             "has_webhook_base_url": bool(get_public_backend_url()),
-            "has_gemini_api_key": bool(os.getenv("GEMINI_API_KEY")),
+            "local_ai": local_ai.status(timeout=1),
             "has_groq_api_key": bool(os.getenv("GROQ_API_KEY")),
             "enable_bot_webhook": env_flag("ENABLE_BOT_WEBHOOK", True),
             "enable_bot_polling": env_flag("ENABLE_BOT_POLLING", True),

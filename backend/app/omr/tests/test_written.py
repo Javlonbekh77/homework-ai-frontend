@@ -51,7 +51,7 @@ def test_several_problems_and_numbers():
 
 def test_endpoint_without_ollama(monkeypatch):
     monkeypatch.delenv("LAB_PASSWORD", raising=False)
-    monkeypatch.setattr(W, "OLLAMA_URL", "http://127.0.0.1:9")  # hech kim tinglamaydi
+    monkeypatch.setattr(W.local_ai, "OLLAMA_URL", "http://127.0.0.1:9")  # hech kim tinglamaydi
     app = FastAPI()
     app.include_router(R.router, prefix="/api")
     ok, buf = cv2.imencode(".jpg", np.full((50, 50, 3), 255, np.uint8))

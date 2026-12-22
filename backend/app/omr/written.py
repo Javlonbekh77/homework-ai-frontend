@@ -11,16 +11,9 @@ Sozlash: OLLAMA_URL (standart http://127.0.0.1:11434), OMR_VLM_MODEL (standart q
 
 from __future__ import annotations
 
-import base64
 import json
-import os
 import re
 import time
-import urllib.error
-import urllib.request
-
-import cv2
-import numpy as np
 
 try:  # tenglamalar uchun; yo'q bo'lsa faqat hisoblar tekshiriladi
     import sympy as sp
@@ -30,9 +23,11 @@ try:  # tenglamalar uchun; yo'q bo'lsa faqat hisoblar tekshiriladi
 except ImportError:  # pragma: no cover
     sp = None
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-MODEL = os.getenv("OMR_VLM_MODEL", "qwen2.5vl:7b")
-MAX_SIDE = 1280
+from app.services import local_ai
+from app.services.local_ai import VlmUnavailable  # noqa: F401  (eski importlar uchun)
+
+OLLAMA_URL = local_ai.OLLAMA_URL
+MODEL = local_ai.MODEL
 
 PROMPT = """This is a photo of a student's handwritten math notebook page (Uzbek language, Latin script).
 Transcribe EVERY line exactly as the student wrote it, top to bottom.
@@ -43,36 +38,11 @@ Rules:
 Return JSON: {"lines": ["line 1", "line 2", ...]}"""
 
 
-class VlmUnavailable(RuntimeError):
-    pass
-
-
 # ------------------------------------------------------------------ AI: rasm -> qatorlar
 
 
-def _shrink(raw: bytes) -> bytes:
-    img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-    if img is None:
-        raise ValueError("Rasmni o'qib bo'lmadi")
-    s = MAX_SIDE / max(img.shape[:2])
-    if s < 1:
-        img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
-    return buf.tobytes()
-
-
 def transcribe(raw: bytes, timeout: float = 180) -> list[str]:
-    body = {
-        "model": MODEL, "stream": False, "format": "json", "keep_alive": "10m",
-        "options": {"temperature": 0, "num_ctx": 8192},
-        "messages": [{"role": "user", "content": PROMPT, "images": [base64.b64encode(_shrink(raw)).decode()]}],
-    }
-    req = urllib.request.Request(f"{OLLAMA_URL}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            content = json.loads(r.read())["message"]["content"]
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        raise VlmUnavailable(f"Lokal AI ({OLLAMA_URL}) ishlamayapti: {e}") from e
+    content = local_ai.chat(PROMPT, [raw], timeout=timeout)
     try:
         lines = json.loads(content).get("lines", [])
     except (ValueError, AttributeError):
@@ -226,16 +196,7 @@ Answer in JSON: {"problems": [{"number": "5", "verdict": "correct" | "wrong" | "
 
 
 def _ollama_json(prompt: str, timeout: float = 120) -> dict:
-    body = {"model": MODEL, "stream": False, "format": "json", "keep_alive": "10m",
-            "options": {"temperature": 0, "num_ctx": 8192}, "messages": [{"role": "user", "content": prompt}]}
-    req = urllib.request.Request(f"{OLLAMA_URL}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(json.loads(r.read())["message"]["content"])
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        raise VlmUnavailable(str(e)) from e
-    except (ValueError, KeyError, TypeError):
-        return {}
+    return local_ai.chat_json(prompt, timeout=timeout)
 
 
 def judge_problems(rows: list[dict], problems: list[dict], ask_ai=None) -> list[dict]:

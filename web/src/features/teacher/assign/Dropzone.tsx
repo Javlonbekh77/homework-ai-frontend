@@ -13,7 +13,7 @@ export function Dropzone({
   compact,
   children,
 }: {
-  onFiles: (names: string[]) => void;
+  onFiles: (files: File[]) => void;
   title: ReactNode;
   body?: ReactNode;
   compact?: boolean;
@@ -24,7 +24,7 @@ export function Dropzone({
   const cam = useRef<HTMLInputElement>(null);
   const take = (files: FileList | null) => {
     if (!files?.length) return;
-    onFiles([...files].map((f) => f.name));
+    onFiles([...files].filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic)$/i.test(f.name)));
   };
   return (
     <motion.div
@@ -59,8 +59,14 @@ export function Dropzone({
         </Button>
         {children}
       </div>
-      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => take(e.target.files)} />
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => take(e.target.files)} />
+      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => {
+        take(e.target.files);
+        e.target.value = "";
+      }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
+        take(e.target.files);
+        e.target.value = "";
+      }} />
     </motion.div>
   );
 }

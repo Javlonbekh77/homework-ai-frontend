@@ -228,7 +228,7 @@ function Builder({ initial }: { initial: OmrTest | null }) {
     <Page>
       <PageHeader
         back={
-          <Link to="/teacher/tests" className="-ml-2 mb-2 inline-flex min-h-11 items-center gap-1 rounded-[10px] px-2 text-sm font-semibold text-muted hover:text-text">
+          <Link to="/teacher/check/test" className="-ml-2 mb-2 inline-flex min-h-11 items-center gap-1 rounded-[10px] px-2 text-sm font-semibold text-muted hover:text-text">
             <ChevronLeft className="size-4" /> {s.back}
           </Link>
         }

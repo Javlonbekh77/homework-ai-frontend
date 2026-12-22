@@ -65,7 +65,11 @@ export interface CheckJobInput {
   class_id: ID;
   title: string;
   files_by_student: Record<ID, number>;
-  answer_key?: Record<string, string>;
+  /** test: {"1": "A"}; nazorat ishi: [{problem_number, correct_answer}] */
+  answer_key?: Record<string, string> | { problem_number: string; correct_answer: string }[];
+  /** haqiqiy rasmlar (boʻlsa — lokal AI tekshiradi, boʻlmasa namunaviy natija) */
+  files?: Record<ID, File[]>;
+  question_count?: number;
 }
 
 /**
@@ -92,7 +96,9 @@ export interface Api {
   getClassStudents(classId: ID): Promise<Student[]>;
 
   // vazifa berish
-  analyzeSource(files: number, topicId?: TopicId): Promise<AnswerProblem[]>;
+  /** files: haqiqiy sahifalar (lokal AI oʻqiydi); boʻsh boʻlsa namunaviy misollar */
+  /** instruction: qaysi misollar kerak ("3, 5, 7–10") */
+  analyzeSource(files: File[], topicId?: TopicId, instruction?: string): Promise<AnswerProblem[]>;
   publishHomework(input: PublishInput): Promise<{ homework: Homework; recipients: number; class_names: string[] }>;
   startCheckJob(input: CheckJobInput): Promise<BackgroundJob>;
   getJob(id: ID): Promise<BackgroundJob>;
@@ -123,7 +129,7 @@ export interface Api {
   getStudentHome(): Promise<StudentHome>;
   getStudentTasks(): Promise<StudentTask[]>;
   getStudentTask(id: ID): Promise<StudentTask>;
-  submitTask(id: ID, payload: { pages?: number; answers?: Record<string, string> }): Promise<Submission>;
+  submitTask(id: ID, payload: { pages?: number; files?: File[]; answers?: Record<string, string> }): Promise<Submission>;
   getResult(id: ID): Promise<Submission>;
   getPractice(mode: "mistakes" | "random" | "exam"): Promise<PracticeQuestion[]>;
   getBadges(): Promise<BadgeDef[]>;
@@ -144,4 +150,5 @@ export interface Api {
   getOmrTests(): Promise<OmrTest[]>;
   getOmrTest(id: ID): Promise<OmrTest>;
   saveOmrTest(input: OmrTestInput): Promise<OmrTest>;
+  deleteOmrTest(id: ID): Promise<void>;
 }

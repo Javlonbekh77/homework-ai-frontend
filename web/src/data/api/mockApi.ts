@@ -1,10 +1,13 @@
 import type { Api } from "./Api";
+import { aiCheck, isAiJob, type AiJob } from "./aiCheck";
 import type {
   AnswerProblem,
   AppNotification,
   BackgroundJob,
   ClassDetail,
+  EvaluatedProblem,
   Homework,
+  JobResultRow,
   Question,
   SchoolClass,
   StudentHome,
@@ -99,6 +102,11 @@ function jobProgress(job: BackgroundJob): BackgroundJob {
   const p = Math.min(1, elapsed / total);
   const stage = (p >= 1 ? 3 : p > 0.6 ? 2 : p > 0.2 ? 1 : 0) as BackgroundJob["stage"];
   return { ...job, done: Math.round(job.total * p), stage, eta_minutes: p >= 1 ? 0 : Math.max(1, Math.round((1 - p) * (job.fast ? 5 : 90))) };
+}
+
+/** Lokal AI topshirigʻi -> ekrandagi BackgroundJob */
+function fromAiJob(j: AiJob): BackgroundJob {
+  return { id: j.id, title: j.title, class_name: j.class_name, kind: j.kind, done: j.done, total: j.total, stage: j.stage, eta_minutes: j.eta_minutes, started_at: j.started_at, error: j.error };
 }
 
 function teacherDashboard(): TeacherDashboard {
@@ -266,7 +274,9 @@ export const mockApi: Api = {
   sendIndividualTask: () => delay({ ok: true as const }, 700, 900),
   getClassStudents: (classId) => delay(students.filter((s) => s.class_id === classId)),
 
-  analyzeSource(_files, topicId) {
+  async analyzeSource(files, topicId, instruction) {
+    // haqiqiy sahifalar: lokal AI oʻqiydi, tenglama/hisoblarni kod yechadi
+    if (files.length) return (await aiCheck.analyzeSource(files, instruction)).problems;
     const tp = topicId ?? "fractions";
     const qs = pickQuestions(tp, 2, 6);
     const problems: AnswerProblem[] = qs.map((q, i) => ({
@@ -310,6 +320,23 @@ export const mockApi: Api = {
     return delay({ homework: hw, recipients, class_names: names }, 900, 1200);
   },
   async startCheckJob(input) {
+    const real = Object.entries(input.files ?? {}).filter(([, f]) => f.length);
+    if (real.length) {
+      // haqiqiy rasmlar: lokal AI serverida fon topshirigʻi
+      const cls = state.classes.find((c) => c.id === input.class_id);
+      const job = fromAiJob(
+        await aiCheck.createJob({
+          kind: input.kind,
+          title: input.title,
+          class_name: cls?.name ?? className(input.class_id),
+          students: real.map(([id, files]) => ({ id, name: studentById(id)?.full_name ?? id, files })),
+          answer_key: input.answer_key,
+          question_count: input.question_count,
+        }),
+      );
+      state.jobs.unshift(job);
+      return job;
+    }
     const total = Object.keys(input.files_by_student).length || (state.classes.find((c) => c.id === input.class_id)?.student_count ?? 20);
     const job: BackgroundJob = { id: `job-${Date.now()}`, title: input.title, class_name: className(input.class_id), kind: input.kind, done: 0, total, eta_minutes: 90, stage: 0, started_at: new Date().toISOString() };
     state.jobs.unshift(job);
@@ -317,6 +344,15 @@ export const mockApi: Api = {
     return delay(job, 600, 900);
   },
   async getJob(id) {
+    if (isAiJob(id)) {
+      const j = fromAiJob(await aiCheck.getJob(id));
+      const i = state.jobs.findIndex((x) => x.id === id);
+      if (i >= 0) state.jobs[i] = j;
+      if (j.stage === 3 && !j.error && !state.notifications.some((n) => n.id === `n-${id}`)) {
+        state.notifications.unshift({ id: `n-${id}`, role: "teacher", kind: "checked", title: `${j.class_name} ${j.kind === "test" ? "testi" : "nazorat ishi"} tekshirildi`, body: `${j.total} ta ish lokal AI bilan baholandi.`, at: new Date().toISOString(), read: false, href: `/teacher/checking/${id}` });
+      }
+      return j;
+    }
     let job = state.jobs.find((j) => j.id === id);
     if (!job) {
       job = { id, title: "Nazorat ishi", class_name: "8-B", kind: "control", done: 0, total: 27, eta_minutes: 60, stage: 0, started_at: new Date().toISOString() };
@@ -329,8 +365,9 @@ export const mockApi: Api = {
     }
     return delay(p, 150, 300);
   },
-  getJobs: () => delay(state.jobs.map(jobProgress)),
+  getJobs: () => delay(state.jobs.map((j) => (isAiJob(j.id) ? j : jobProgress(j)))),
   async fastCheck(id) {
+    if (isAiJob(id)) return mockApi.getJob(id); // lokal AI: navbat bitta, tezlashtirib boʻlmaydi
     const job = state.jobs.find((j) => j.id === id);
     if (job) {
       job.fast = true;
@@ -338,7 +375,11 @@ export const mockApi: Api = {
     }
     return mockApi.getJob(id);
   },
-  getJobResults(id) {
+  async getJobResults(id) {
+    if (isAiJob(id)) {
+      const j = await aiCheck.getJob(id);
+      return (j.results ?? []).map((r): JobResultRow => ({ student_id: r.student_id, student_name: r.student_name, score: r.score, correct: r.correct, total: r.total, uncertain: r.uncertain, detail: r.detail, pages: r.pages, error: r.error }));
+    }
     const job = state.jobs.find((j) => j.id === id);
     const cls = state.classes.find((c) => c.name === job?.class_name) ?? state.classes[1];
     const r = rng(id.length * 7 + 3);
@@ -438,9 +479,36 @@ export const mockApi: Api = {
     return delay(t);
   },
   async submitTask(id, payload) {
-    state.submittedTasks.add(id);
     const hw = state.homeworks.find((h) => h.id === id)!;
-    const problems = makeProblems(7, 4);
+    let problems: EvaluatedProblem[];
+    let feedback = "Yaxshi ish! Bitta misolda maxrajlar qoʻshib yuborilgan — umumiy maxrajni eslang.";
+    let realScore: number | null = null;
+    if (payload.files?.length) {
+      // haqiqiy daftar suratlari: lokal AI oʻqiydi, yakuniy javoblar tasdiqlangan kalit bilan solishtiriladi
+      const key = (hw?.approved_answer_key?.problems ?? []).map((p) => ({ problem_number: p.problem_number, correct_answer: p.correct_answer.replace(/\$/g, "") }));
+      const byNum = new Map<string, EvaluatedProblem>();
+      const rank: Record<string, number> = { correct: 3, incorrect: 2, uncertain: 1, missing: 0 };
+      for (const f of payload.files) {
+        const r = await aiCheck.written(f, key);
+        for (const p of r.problems) {
+          const cur = byNum.get(p.problem_number);
+          if (!cur || rank[p.status] > rank[cur.status]) byNum.set(p.problem_number, p);
+        }
+      }
+      problems = [...byNum.values()];
+      const correct = problems.filter((p) => p.status === "correct").length;
+      const pct = problems.length ? (correct * 100) / problems.length : 0;
+      realScore = pct >= 86 ? 5 : pct >= 71 ? 4 : pct >= 56 ? 3 : 2;
+      const wrong = problems.filter((p) => p.status === "incorrect").map((p) => p.problem_number);
+      const unsure = problems.filter((p) => p.status === "uncertain").length;
+      feedback =
+        !problems.length ? "Daftardan masala topilmadi — rasmni yorugʻroq joyda, toʻliq qilib qayta oling."
+        : correct === problems.length ? "Hammasi toʻgʻri, barakalla!"
+        : `${problems.length} ta masaladan ${correct} tasi toʻgʻri.${wrong.length ? ` Xato: ${wrong.join(", ")}.` : ""}${unsure ? ` ${unsure} tasini oʻqituvchi koʻradi.` : ""}`;
+    } else {
+      problems = makeProblems(7, 4);
+    }
+    state.submittedTasks.add(id);
     const sub: Submission = {
       id: `sub-new-${id}`,
       homework_id: id,
@@ -448,15 +516,15 @@ export const mockApi: Api = {
       student_id: madina.id,
       student_name: madina.full_name,
       class_id: madina.class_id,
-      status: "checked",
-      score: payload.answers ? 5 : 4,
+      status: problems.some((p) => p.status === "uncertain") ? "needs_review" : "checked",
+      score: realScore ?? (payload.answers ? 5 : 4),
       total_problems: problems.length,
       correct_count: problems.filter((p) => p.status === "correct").length,
       incorrect_count: problems.filter((p) => p.status === "incorrect").length,
-      missing_count: 0,
-      uncertain_count: 0,
+      missing_count: problems.filter((p) => p.status === "missing").length,
+      uncertain_count: problems.filter((p) => p.status === "uncertain").length,
       problems,
-      general_feedback: "Yaxshi ish! Bitta misolda maxrajlar qoʻshib yuborilgan — umumiy maxrajni eslang.",
+      general_feedback: feedback,
       submitted_at: new Date().toISOString(),
       late: false,
       image_seed: 5,
@@ -545,6 +613,11 @@ export const mockApi: Api = {
     state.omrTests = prev ? state.omrTests.map((x) => (x.id === t.id ? t : x)) : [t, ...state.omrTests];
     persistOmrTests();
     return delay(t, 200, 400);
+  },
+  async deleteOmrTest(id) {
+    state.omrTests = state.omrTests.filter((x) => x.id !== id);
+    persistOmrTests();
+    return delay(undefined, 100, 200);
   },
 };
 

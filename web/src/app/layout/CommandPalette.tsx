@@ -37,10 +37,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const items: Item[] = useMemo(() => {
     const actions: Item[] = [
-      { id: "a1", group: t.cmdk.actions, title: t.cmdk.newHomework, icon: NotebookPen, run: go("/teacher/assign") },
-      { id: "a2", group: t.cmdk.actions, title: t.cmdk.checkTest, icon: ClipboardCheck, run: go("/teacher/assign?type=test") },
+      { id: "a1", group: t.cmdk.actions, title: t.cmdk.newHomework, icon: NotebookPen, run: go("/teacher/check/homework") },
+      { id: "a2", group: t.cmdk.actions, title: t.cmdk.checkTest, icon: ClipboardCheck, run: go("/teacher/check/test") },
       { id: "a3", group: t.cmdk.actions, title: t.cmdk.newClass, icon: FilePlus2, run: go("/teacher/classes?new=1") },
-      { id: "a4", group: t.cmdk.actions, title: t.cmdk.openReview, icon: BookOpenCheck, run: go("/teacher/review") },
+      { id: "a4", group: t.cmdk.actions, title: t.cmdk.openReview, icon: BookOpenCheck, run: go("/teacher/pending") },
       { id: "a5", group: t.cmdk.actions, title: t.cmdk.openBank, icon: Library, run: go("/teacher/bank") },
       { id: "a6", group: t.cmdk.actions, title: t.cmdk.toggleTheme, icon: Moon, run: () => setTheme(theme === "dark" ? "light" : "dark") },
     ];

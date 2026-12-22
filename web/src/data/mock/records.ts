@@ -209,7 +209,7 @@ export const activity: ActivityItem[] = [
 
 export const notifications: AppNotification[] = [
   { id: "n1", role: "teacher", kind: "checked", title: "8-B nazorat ishi tekshirildi", body: "27 ta ishdan 24 tasi baholandi, 3 tasi tasdiqlashingizni kutyapti.", at: iso(-12 * 60_000), read: false, href: "/teacher/checking/job-8b" },
-  { id: "n2", role: "teacher", kind: "review", title: "7 ta javob tasdiqlashingizni kutyapti", body: "AI ishonchsiz qolgan javoblarni bir necha soniyada koʻrib chiqing.", at: iso(-40 * 60_000), read: false, href: "/teacher/review" },
+  { id: "n2", role: "teacher", kind: "review", title: "7 ta javob tasdiqlashingizni kutyapti", body: "AI ishonchsiz qolgan javoblarni bir necha soniyada koʻrib chiqing.", at: iso(-40 * 60_000), read: false, href: "/teacher/pending" },
   { id: "n3", role: "teacher", kind: "submitted", title: "Alisher vazifani topshirdi", body: "8-B · Kasrlarni qoʻshish va ayirish", at: iso(-65 * 60_000), read: false, href: "/teacher/classes/c-8b" },
   { id: "n4", role: "teacher", kind: "limit", title: "Tarif limitining 60% ishlatildi", body: "300 tadan 187 ta tekshiruv. Pro tarifida 1 000 ta.", at: iso(-3 * 3_600_000), read: true, href: "/teacher/profile" },
   { id: "n5", role: "teacher", kind: "submitted", title: "Madina vazifani muddatdan oldin topshirdi", body: "8-B · Kasrlarni qoʻshish va ayirish", at: iso(-5 * 3_600_000), read: true, href: "/teacher/students/s-madina" },

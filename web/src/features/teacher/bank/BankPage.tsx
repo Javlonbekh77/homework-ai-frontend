@@ -20,7 +20,7 @@ import { Uchqun } from "@/design/Uchqun";
 import { Page } from "@/design/motion";
 import { toast } from "@/design/ui/Toast";
 import { cn } from "@/design/ui/cn";
-import { useWizard } from "../assign/wizardStore";
+import { useTasks } from "../tasks/taskStore";
 import { PageHeader } from "../shared/bits";
 import { t } from "@/i18n";
 
@@ -224,16 +224,18 @@ export default function BankPage() {
 
   const addToHw = () => {
     const qs = data?.filter((x) => sel.includes(x.id)) ?? [];
-    const w = useWizard.getState();
-    w.reset("homework");
-    useWizard.getState().set({
-      topicId: qs[0]?.topic_id ?? null,
+    // savollar bazasidan yangi uy vazifasi: tahrirlash sahifasida sinf va nomini tanlaysiz
+    const task = useTasks.getState().save({
+      kind: "homework",
+      format: "written",
+      class_id: "c-8b",
+      title: b.title,
       problems: qs.map((x, i) => ({ problem_number: String(i + 1), problem_text: x.text, correct_answer: x.answer, solution_steps: [`Javob: ${x.answer}`], unreadable_parts: [], confidence: 0.99, approved: true })),
-      keyMode: "ai",
-      step: 4,
+      question_count: 10,
+      test_key: {},
     });
     toast.success(b.added(qs.length));
-    nav("/teacher/assign");
+    nav(`/teacher/tasks/${task.id}/edit`);
   };
 
   return (

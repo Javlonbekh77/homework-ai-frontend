@@ -180,7 +180,7 @@ async def extract_questions(
     if current_user.get("role") != "teacher":
         raise HTTPException(status_code=403, detail="Only teachers can extract questions")
 
-    # Fetch skills for this topic to pass as allowed context to Gemini
+    # Fetch skills for this topic to pass as allowed context to the local AI
     skills = curriculum_service.get_skills_by_topic(topic_id)
     # Fetch topic details for name
     db = curriculum_service.get_db()
@@ -196,7 +196,7 @@ async def extract_questions(
             tmp_path = tmp.name
 
     try:
-        # Call Gemini extraction service
+        # Lokal AI bilan savollarni ajratish
         extraction_result = await question_extraction_service.extract_questions_from_material(
             teacher_id=current_user["id"],
             grade=grade,

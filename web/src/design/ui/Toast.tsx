@@ -12,6 +12,8 @@ interface ToastItem {
   title: string;
   body?: string;
   onUndo?: () => void;
+  /** qoʻshimcha tugma (masalan, "Natijani koʻrish") */
+  action?: { label: string; run: () => void };
   duration: number;
 }
 
@@ -24,12 +26,12 @@ interface ToastState {
 let seq = 1;
 export const useToasts = create<ToastState>((set) => ({
   items: [],
-  push: (item) => set((s) => ({ items: [...s.items.slice(-3), { duration: item.onUndo ? 6000 : 3800, ...item, id: seq++ }] })),
+  push: (item) => set((s) => ({ items: [...s.items.slice(-3), { duration: item.action ? 12000 : item.onUndo ? 6000 : 3800, ...item, id: seq++ }] })),
   dismiss: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id) })),
 }));
 
 export const toast = {
-  success: (title: string, opts?: { body?: string; onUndo?: () => void }) => useToasts.getState().push({ kind: "success", title, ...opts }),
+  success: (title: string, opts?: { body?: string; onUndo?: () => void; action?: ToastItem["action"] }) => useToasts.getState().push({ kind: "success", title, ...opts }),
   error: (title: string, opts?: { body?: string }) => useToasts.getState().push({ kind: "error", title, ...opts }),
   info: (title: string, opts?: { body?: string; onUndo?: () => void }) => useToasts.getState().push({ kind: "info", title, ...opts }),
   xp: (title: string) => useToasts.getState().push({ kind: "xp", title }),
@@ -64,6 +66,18 @@ function ToastView({ item }: { item: ToastItem }) {
         <p className="text-sm font-semibold">{item.title}</p>
         {item.body && <p className="mt-0.5 text-sm text-muted">{item.body}</p>}
       </div>
+      {item.action && (
+        <button
+          type="button"
+          className="h-9 shrink-0 rounded-[10px] px-3 text-sm font-semibold text-primary-ink hover:bg-primary-soft"
+          onClick={() => {
+            item.action?.run();
+            dismiss(item.id);
+          }}
+        >
+          {item.action.label}
+        </button>
+      )}
       {item.onUndo && (
         <button
           type="button"

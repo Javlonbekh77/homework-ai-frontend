@@ -6,6 +6,7 @@ Yo'llar main.py dagi bilan bir xil:
   /api/omr/test/read-frame    jonli test tekshiruvi
   /api/lab/omr/*              sinov laboratoriyasi
   /api/omr/report/*           natija xulosasini Telegram guruhga (OMR_BOT_TOKEN)
+  /api/ai/*                   lokal AI (Ollama, Qwen2.5-VL) bilan tekshiruvlar — o'qituvchi kompyuterida
   /health                     Render tekshiruvi
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.ai_check import router as ai_check_router
 from app.api.omr_live import router as omr_live_router
 from app.api.omr_report import router as omr_report_router
 from app.api.omr_sheet import router as omr_sheet_router
@@ -35,6 +37,7 @@ app.include_router(omr_sheet_router, prefix="/api")
 app.include_router(omr_live_router, prefix="/api")
 app.include_router(lab_omr_router, prefix="/api")
 app.include_router(omr_report_router, prefix="/api")
+app.include_router(ai_check_router, prefix="/api")
 
 
 @app.get("/health")

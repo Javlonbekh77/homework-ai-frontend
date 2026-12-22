@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from .users import get_current_user
 from ..services.firebase_service import get_db
-from ..services.gemini_service import (
+from ..services.vision_service import (
     evaluate_control_work,
     evaluate_diktant,
     extract_book_problems,
