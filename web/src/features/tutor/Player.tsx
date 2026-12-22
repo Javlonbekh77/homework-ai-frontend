@@ -4,6 +4,7 @@
  * yoki joriy soʻz oʻzgarganda qayta chiziladi.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { mouth, mouthAt } from "./talk";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ChevronLeft, ChevronRight, HelpCircle, ListOrdered, Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
@@ -363,13 +364,17 @@ export function Player({ scenario, lessonId, backTo = "/student/tutor", onFinish
         setRevealed((p) => (p === r ? p : r));
         let w = -1;
         while (w + 1 < plan.words.length && plan.words[w + 1].start <= tRef.current) w++;
+        mouth.set(mouthAt(plan.words, tRef.current));
         setWord((p) => (p === w ? p : w));
       }
       paintBars();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      mouth.set(0);
+    };
   }, [playing, speed, plans, n, paintBars, scenario]);
 
   // avtostart
@@ -398,7 +403,9 @@ export function Player({ scenario, lessonId, backTo = "/student/tutor", onFinish
     Object.values(audios.current).forEach((a) => a !== au && a.pause());
     if (!au) return;
     if (playing) {
-      au.playbackRate = speed;
+      const rate = voice?.[scenario.steps[step].id]?.rate ?? 1;
+      au.preservesPitch = rate === 1; // tezlatilgan ovoz biroz ingichkalashadi — jonliroq eshitiladi
+      au.playbackRate = speed * rate;
       if (!Number.isFinite(au.duration) || tRef.current < au.duration * 1000) {
         au.currentTime = tRef.current / 1000;
         void au.play().catch(() => {});

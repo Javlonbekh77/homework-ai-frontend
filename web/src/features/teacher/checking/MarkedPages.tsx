@@ -18,20 +18,20 @@ function Mark({ m }: { m: JobMark }) {
   const st = look[m.status];
   if (!st) return null;
   const [x1, y1, x2, y2] = m.box;
-  const h = (y2 - y1) * 100;
+  // oʻqituvchi kabi: belgi misol qatori oxirida; topilmasa raqamning oʻng yonida
+  const [ax, ay] = m.at ?? [x2, (y1 + y2) / 2];
   return (
     <>
-      {/* misol raqami atrofida yengil ramka */}
+      {/* misol raqami atrofida yupqa halqa */}
       <span
         aria-hidden
-        className={cn("pointer-events-none absolute rounded-[6px] border-2 opacity-80", st.ring)}
-        style={{ left: `${x1 * 100}%`, top: `${y1 * 100}%`, width: `${(x2 - x1) * 100}%`, height: `${h}%` }}
+        className={cn("pointer-events-none absolute rounded-full border-2 opacity-70", st.ring)}
+        style={{ left: `calc(${x1 * 100}% - 3px)`, top: `calc(${y1 * 100}% - 3px)`, width: `calc(${(x2 - x1) * 100}% + 6px)`, height: `calc(${(y2 - y1) * 100}% + 6px)` }}
       />
-      {/* ✓ / ✗ — raqamning oʻng tomonida, oʻqituvchi daftarga qoʻygandek */}
       <span
         title={`${m.label}: ${k.legend[m.status] ?? m.status}`}
         className={cn("absolute grid -translate-y-1/2 place-items-center rounded-full text-white shadow-lg ring-2 ring-white", st.dot)}
-        style={{ left: `calc(${x2 * 100}% + 4px)`, top: `${((y1 + y2) / 2) * 100}%`, width: "clamp(22px, 4.2%, 40px)", aspectRatio: "1" }}
+        style={{ left: `calc(${ax * 100}% + 6px)`, top: `${ay * 100}%`, width: "clamp(22px, 4.2%, 40px)", aspectRatio: "1" }}
       >
         <st.Icon className="size-[70%]" strokeWidth={3.2} />
       </span>

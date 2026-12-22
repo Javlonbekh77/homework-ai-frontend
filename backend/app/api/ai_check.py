@@ -152,7 +152,7 @@ def _annotate(job: dict, sid: str, raws: list[bytes], page_labels: list[list[str
     pages = []
     for i, (raw, labels) in enumerate(zip(raws, page_labels)):
         labels = [lab for lab in dict.fromkeys(labels) if lab in status]
-        boxes: dict[str, list[float]] = {}
+        boxes: dict[str, dict] = {}
         try:
             if job["annotate"] and labels:
                 boxes, small = ai_checks.locate_labels(raw, labels, what)
@@ -164,7 +164,7 @@ def _annotate(job: dict, sid: str, raws: list[bytes], page_labels: list[list[str
             log.exception("job %s: locate failed", job["id"])
             small = local_ai.shrink(raw)
         job["images"][f"{sid}/{i}"] = small
-        pages.append({"index": i, "marks": [{"label": lab, "box": b, "status": status[lab]} for lab, b in boxes.items()]})
+        pages.append({"index": i, "marks": [{"label": lab, **b, "status": status[lab]} for lab, b in boxes.items()]})
     return pages
 
 

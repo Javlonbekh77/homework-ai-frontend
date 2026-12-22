@@ -370,8 +370,92 @@ def parse_boxes(text: str, labels: list[str], width: int, height: int) -> dict[s
     return out
 
 
-def locate_labels(raw: bytes, labels: list[str], what: str = "Problems") -> tuple[dict[str, list[float]], bytes]:
-    """Har misol/savol raqami rasmning qayerida. Qaytaradi: (qutilar 0..1, model ko'rgan JPEG)."""
+def _ink(gray):
+    """Qo'lyozma siyohi niqobi: katak chiziqlari, soya va sahifa chetlarisiz."""
+    import cv2
+    import numpy as np
+
+    # rangli rasmda eng yorug' kanal: och ko'k katak va qizil hoshiya deyarli yo'qoladi, siyoh qoladi
+    v = gray.max(axis=2) if gray.ndim == 3 else gray
+    m = (cv2.subtract(cv2.medianBlur(v, 31), v) > 38).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    h, w = m.shape
+    bad = [i for i in range(1, n) if st[i, 3] > 0.22 * h or st[i, 2] > 0.6 * w or st[i, 4] < 14 or (min(st[i, 2], st[i, 3]) <= 2 and st[i, 4] < 40)
+           or (st[i, 3] > 0.07 * h and st[i, 2] * 4 < st[i, 3])]
+    if bad:
+        m[np.isin(lab, bad)] = 0
+    return m
+
+
+def _snap(ink, box):
+    """Model bergan qutini raqamning haqiqiy siyohiga yopishtirish."""
+    import cv2
+    import numpy as np
+
+    h, w = ink.shape
+    x1, y1, x2, y2 = box
+    bw, bh = x2 - x1, y2 - y1
+    pad = int(max(bw, bh) * 0.5)
+    X1, Y1, X2, Y2 = max(0, x1 - pad), max(0, y1 - pad), min(w, x2 + pad), min(h, y2 + pad)
+    n, _, st, _ = cv2.connectedComponentsWithStats(ink[Y1:Y2, X1:X2], 8)
+    keep = [(X1 + sx, Y1 + sy, X1 + sx + sw, Y1 + sy + sh) for sx, sy, sw, sh, a in st[1:]
+            if a >= 12 and x1 - pad * .2 <= X1 + sx + sw / 2 <= x2 + pad * .2 and y1 - pad * .2 <= Y1 + sy + sh / 2 <= y2 + pad * .2]
+    if not keep:
+        return box
+    k = np.array(keep)
+    nb = [int(k[:, 0].min()), int(k[:, 1].min()), int(k[:, 2].max()), int(k[:, 3].max())]
+    return nb if (nb[2] - nb[0]) < 2.2 * bw + 8 and (nb[3] - nb[1]) < 2.2 * bh + 8 else box
+
+
+def _line_end(ink, box):
+    """Raqam turgan qatorning oxiri (o'qituvchi belgini shu yerga qo'yadi). Qiyshiq qatorni kuzatib boradi."""
+    import numpy as np
+
+    h, w = ink.shape
+    x1, y1, x2, y2 = box
+    bh = max(12, y2 - y1)
+    step, maxgap, win = max(6, int(w * 0.02)), int(w * 0.11), 0.5 * bh
+    y0 = yc = (y1 + y2) / 2
+    xr, gap, x = None, 0, x2 + 2
+    while x < w:
+        a, b = int(max(0, yc - win)), int(min(h, yc + win))
+        ch = ink[a:b, x:x + step]
+        rows = np.where(ch.sum(1) > 0)[0]
+        if len(rows) >= 3 and ch.sum() >= 18:
+            xr, gap = x + int(np.where(ch.any(0))[0].max()), 0
+            yc = min(max(0.8 * yc + 0.2 * (a + float(np.median(rows))), y0 - 0.7 * bh), y0 + 0.7 * bh)
+        else:
+            gap += step
+            if gap > maxgap:
+                break
+        x += step
+    return (xr, int(yc)) if xr is not None and xr > x2 + bh else None
+
+
+def refine_marks(small: bytes, boxes: dict[str, list[float]]) -> dict[str, dict]:
+    """{label: {"box": raqam qutisi, "at": belgi nuqtasi (qator oxiri) yoki None}} — hammasi 0..1."""
+    import cv2
+    import numpy as np
+
+    img = cv2.imdecode(np.frombuffer(small, np.uint8), cv2.IMREAD_COLOR)
+    h, w = img.shape[:2]
+    ink = _ink(img)
+    out: dict[str, dict] = {}
+    for lab, (a, b, c, d) in boxes.items():
+        px = [int(a * w), int(b * h), int(c * w), int(d * h)]
+        try:
+            px = _snap(ink, px)
+            end = _line_end(ink, px)
+        except Exception:  # aniqlashtirib bo'lmasa model qutisi qoladi
+            end = None
+        out[lab] = {"box": [round(px[0] / w, 4), round(px[1] / h, 4), round(px[2] / w, 4), round(px[3] / h, 4)],
+                    "at": [round(end[0] / w, 4), round(end[1] / h, 4)] if end else None}
+    return out
+
+
+def locate_labels(raw: bytes, labels: list[str], what: str = "Problems") -> tuple[dict[str, dict], bytes]:
+    """Har misol/savol raqami qayerda va ✓/✗ qayerga qo'yiladi. Qaytaradi: (joylar 0..1, model ko'rgan JPEG)."""
     import cv2
     import numpy as np
 
@@ -384,7 +468,7 @@ def locate_labels(raw: bytes, labels: list[str], what: str = "Problems") -> tupl
     skeleton = ", ".join(f'{{"label":"{lab}","bbox_2d":[x1,y1,x2,y2]}}' for lab in labels)
     prompt = LOCATE_PROMPT.format(n=len(labels), what=what.lower(), labels=", ".join(labels), skeleton=skeleton)
     text = local_ai.chat(prompt, [small], fmt="json", max_tokens=40 * len(labels) + 80, timeout=180)
-    return parse_boxes(text, labels, w, h), small
+    return refine_marks(small, parse_boxes(text, labels, w, h)), small
 
 
 # ------------------------------------------------------------------ diktant

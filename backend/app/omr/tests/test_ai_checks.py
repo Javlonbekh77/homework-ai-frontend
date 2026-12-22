@@ -116,3 +116,24 @@ def test_parse_boxes_and_wanted_numbers():
     assert b["4"] == [0.5, 0.125, 0.6, 0.175] and b["5"] == [0.05, 0.75, 0.2, 0.825] and "9" not in b
     assert A.wanted_numbers("3, 5, 7-9 misollar") == {"3", "5", "7", "8", "9"}
     assert A.wanted_numbers("hammasi") is None
+
+
+def test_refine_marks_line_end_ignores_grid():
+    """Belgi katak chiziqlariga emas, qator oxiridagi siyohga qo'yiladi."""
+    import cv2
+    import numpy as np
+
+    img = np.full((600, 800, 3), 250, np.uint8)
+    for k in range(0, 800, 25):  # och ko'k katak
+        cv2.line(img, (k, 0), (k, 599), (235, 200, 170), 1)
+        cv2.line(img, (0, k), (799, k), (235, 200, 170), 1)
+    cv2.line(img, (90, 0), (90, 599), (60, 60, 230), 2)  # qizil hoshiya
+    cv2.putText(img, "4", (100, 140), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (120, 40, 20), 3)
+    cv2.putText(img, "4*3=12   5*2=10", (170, 140), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (120, 40, 20), 3)
+    ok, buf = cv2.imencode(".jpg", img)
+    res = A.refine_marks(buf.tobytes(), {"4": [100 / 800, 105 / 600, 130 / 800, 145 / 600]})["4"]
+    x2 = 170 + cv2.getTextSize("4*3=12   5*2=10", cv2.FONT_HERSHEY_SIMPLEX, 1.2, 3)[0][0]
+    assert res["at"] is not None
+    assert abs(res["at"][0] * 800 - x2) < 15
+    assert abs(res["at"][1] * 600 - 125) < 20
+    assert res["box"][0] * 800 >= 95 and res["box"][2] * 800 <= 140

@@ -4,11 +4,33 @@
  * Kayfiyatlar: idle, thinking, pointing, wow, happy.
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useTransform } from "motion/react";
+import { mouth } from "../talk";
 import type { Mood, Pt } from "../scenario";
 import { u } from "./engine";
 
 const SIZE = 92; // doska birliklarida (≈ 1,85 katak)
+
+/** gapirayotgan ogʻiz: ochilib-yopiladi, ichida til koʻrinadi */
+function TalkMouth({ cy = 94, wide = 1 }: { cy?: number; wide?: number }) {
+  // asos: 8×8 ellips; ochilishi scale bilan (motion qiymatlari style orqali)
+  const sy = useTransform(mouth, (m) => (0.8 + m * 7.5) / 8);
+  const sx = useTransform(mouth, (m) => ((5.5 + m * 2.5) * wide) / 8);
+  const ty = useTransform(mouth, (m) => Math.max(0, m * 4 - 1) / 4);
+  const op = useTransform(mouth, (m) => (m > 0.02 ? 1 : 0));
+  return (
+    <motion.g style={{ opacity: op }}>
+      <motion.ellipse cx={60} cy={cy} rx={8} ry={8} fill="#3A1E10" style={{ scaleX: sx, scaleY: sy, transformBox: "fill-box", transformOrigin: "center" }} />
+      <motion.ellipse cx={60} cy={cy + 4} rx={4} ry={4} fill="#FF6A52" style={{ scaleY: ty, transformBox: "fill-box", transformOrigin: "center" }} />
+    </motion.g>
+  );
+}
+
+/** jim turgandagi ogʻiz: gapirganda yashirinadi */
+function Quiet({ children }: { children: React.ReactNode }) {
+  const op = useTransform(mouth, (m) => (m > 0.02 ? 0 : 1));
+  return <motion.g style={{ opacity: op }}>{children}</motion.g>;
+}
 
 function Face({ mood, look }: { mood: Mood; look: number }) {
   const ex = look * 2.2; // koʻz qorachigʻi qarash tomonga
@@ -17,7 +39,10 @@ function Face({ mood, look }: { mood: Mood; look: number }) {
       <g stroke="#3A1E10" strokeWidth={3.4} strokeLinecap="round" fill="none">
         <path d="M42 77 Q48 70 54 77" />
         <path d="M66 77 Q72 70 78 77" />
-        <path d="M49 90 Q60 101 71 90" />
+        <Quiet>
+          <path d="M49 90 Q60 101 71 90" />
+        </Quiet>
+        <TalkMouth cy={93} wide={1.15} />
       </g>
     );
   if (mood === "wow")
@@ -27,7 +52,10 @@ function Face({ mood, look }: { mood: Mood; look: number }) {
         <circle cx={72 + ex} cy={75} r={7.5} fill="#3A1E10" />
         <circle cx={50 + ex} cy={72} r={2.4} fill="#fff" />
         <circle cx={74 + ex} cy={72} r={2.4} fill="#fff" />
-        <ellipse cx={60} cy={95} rx={5} ry={6} fill="#3A1E10" />
+        <Quiet>
+          <ellipse cx={60} cy={95} rx={5} ry={6} fill="#3A1E10" />
+        </Quiet>
+        <TalkMouth cy={95} />
       </g>
     );
   const up = mood === "thinking" ? -3 : 0;
@@ -39,13 +67,16 @@ function Face({ mood, look }: { mood: Mood; look: number }) {
         <circle cx={50 + ex} cy={74 + up} r={1.9} fill="#fff" />
         <circle cx={74 + ex} cy={74 + up} r={1.9} fill="#fff" />
       </motion.g>
-      {mood === "thinking" ? (
-        <path d="M53 95 Q61 97 67 92" stroke="#3A1E10" strokeWidth={3} strokeLinecap="round" fill="none" />
-      ) : mood === "pointing" ? (
-        <path d="M52 91 Q60 97 68 91" stroke="#3A1E10" strokeWidth={3} strokeLinecap="round" fill="none" />
-      ) : (
-        <path d="M54 92 Q60 96 66 92" stroke="#3A1E10" strokeWidth={3} strokeLinecap="round" fill="none" />
-      )}
+      <Quiet>
+        {mood === "thinking" ? (
+          <path d="M53 95 Q61 97 67 92" stroke="#3A1E10" strokeWidth={3} strokeLinecap="round" fill="none" />
+        ) : mood === "pointing" ? (
+          <path d="M52 91 Q60 97 68 91" stroke="#3A1E10" strokeWidth={3} strokeLinecap="round" fill="none" />
+        ) : (
+          <path d="M54 92 Q60 96 66 92" stroke="#3A1E10" strokeWidth={3} strokeLinecap="round" fill="none" />
+        )}
+      </Quiet>
+      <TalkMouth />
     </g>
   );
 }

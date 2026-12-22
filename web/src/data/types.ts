@@ -254,6 +254,8 @@ export interface JobMark {
   label: string;
   /** [x1, y1, x2, y2] — rasm oʻlchamiga nisbatan 0..1 */
   box: [number, number, number, number];
+  /** ✓/✗ qoʻyiladigan nuqta — misol qatorining oxiri (0..1). Boʻlmasa raqam yonida */
+  at?: [number, number] | null;
   status: "correct" | "incorrect" | "uncertain" | "missing" | string;
 }
 export interface JobPage {
