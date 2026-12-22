@@ -1,0 +1,418 @@
+{
+ "version": 1,
+ "title": "Kasrlarni qoʻshamiz: ½ + ⅓",
+ "topic": "kasrlar",
+ "grade": 5,
+ "answer": "5/6",
+ "steps": [
+  {
+   "id": "s1",
+   "say": "Salom! Bugun yarim bilan uchdan birni qoʻshamiz. Buni pitsa yordamida tushunish juda oson!",
+   "actions": [
+    {
+     "do": "camera",
+     "at": [
+      8,
+      6
+     ],
+     "w": 14.6,
+     "h": 12
+    },
+    {
+     "do": "write_text",
+     "id": "title",
+     "text": "Kasrlarni qoʻshamiz",
+     "at": [
+      1.5,
+      1.6
+     ],
+     "color": "sky"
+    },
+    {
+     "do": "write_math",
+     "id": "q",
+     "tex": "\\frac{1}{2} + \\frac{1}{3} = \\ ?",
+     "at": [
+      2.2,
+      6
+     ],
+     "size": "xl",
+     "onWord": 3
+    },
+    {
+     "do": "sticker",
+     "id": "q-st",
+     "kind": "question",
+     "at": [
+      13.4,
+      5.6
+     ],
+     "size": 2.4,
+     "rotate": 10,
+     "onWord": 7
+    },
+    {
+     "do": "mascot",
+     "to": [
+      2.6,
+      10
+     ],
+     "mood": "thinking",
+     "onWord": 10
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "say": "Birinchi pitsani ikkita teng boʻlakka kesamiz. Bitta boʻlagi — yarim, yaʼni ikkidan bir.",
+   "actions": [
+    {
+     "do": "camera",
+     "at": [
+      8,
+      19.2
+     ],
+     "w": 14.6,
+     "h": 12
+    },
+    {
+     "do": "mascot",
+     "to": [
+      8,
+      15.2
+     ],
+     "mood": "pointing",
+     "onWord": 1
+    },
+    {
+     "do": "pizza",
+     "id": "p1",
+     "at": [
+      4.2,
+      18.6
+     ],
+     "r": 2.7,
+     "slices": 2,
+     "filled": 1,
+     "color": "fire",
+     "onWord": 2
+    },
+    {
+     "do": "write_math",
+     "id": "l1",
+     "tex": "\\frac{1}{2}",
+     "at": [
+      3.5,
+      23.2
+     ],
+     "size": "l",
+     "color": "fire",
+     "onWord": 9
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "say": "Ikkinchi pitsani esa uchta teng boʻlakka kesamiz. Bitta boʻlagi — uchdan bir.",
+   "actions": [
+    {
+     "do": "pizza",
+     "id": "p2",
+     "at": [
+      11.8,
+      18.6
+     ],
+     "r": 2.7,
+     "slices": 3,
+     "filled": 1,
+     "color": "gold",
+     "onWord": 2
+    },
+    {
+     "do": "write_math",
+     "id": "l2",
+     "tex": "\\frac{1}{3}",
+     "at": [
+      11.1,
+      23.2
+     ],
+     "size": "l",
+     "color": "gold",
+     "onWord": 9
+    }
+   ],
+   "quiz": {
+    "q": "Qaysi boʻlak kattaroq?",
+    "options": [
+     "Yarim — ½",
+     "Uchdan bir — ⅓"
+    ],
+    "answer": 0,
+    "hint": "Pitsalarga qara: ikkiga kesilgan boʻlak kattaroq koʻrinadi."
+   }
+  },
+  {
+   "id": "s4",
+   "say": "Diqqat! Boʻlaklar har xil kattalikda. Katta va kichik boʻlakni shunchaki qoʻshib boʻlmaydi.",
+   "actions": [
+    {
+     "do": "sticker",
+     "id": "warn",
+     "kind": "warn",
+     "at": [
+      8,
+      18.4
+     ],
+     "size": 2.2,
+     "onWord": 0
+    },
+    {
+     "do": "mascot",
+     "to": [
+      8,
+      23.4
+     ],
+     "mood": "wow",
+     "onWord": 3
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "say": "Yechim — ikkala pitsani bir xil, oltita teng boʻlakka kesish. Bu umumiy maxraj deyiladi.",
+   "actions": [
+    {
+     "do": "camera",
+     "at": [
+      8,
+      32.4
+     ],
+     "w": 14.6,
+     "h": 12
+    },
+    {
+     "do": "mascot",
+     "to": [
+      8,
+      27.8
+     ],
+     "mood": "pointing",
+     "onWord": 1
+    },
+    {
+     "do": "pizza",
+     "id": "p3",
+     "at": [
+      4.2,
+      31.6
+     ],
+     "r": 2.7,
+     "slices": 6,
+     "filled": 3,
+     "color": "fire",
+     "onWord": 4
+    },
+    {
+     "do": "pizza",
+     "id": "p4",
+     "at": [
+      11.8,
+      31.6
+     ],
+     "r": 2.7,
+     "slices": 6,
+     "filled": 2,
+     "color": "gold",
+     "onWord": 6
+    },
+    {
+     "do": "sticker",
+     "id": "bulb",
+     "kind": "bulb",
+     "at": [
+      14.8,
+      27.6
+     ],
+     "size": 1.9,
+     "rotate": 12,
+     "onWord": 11
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "say": "Qarang: yarim — oltidan uchta boʻlak, uchdan bir esa — oltidan ikkita boʻlak.",
+   "actions": [
+    {
+     "do": "write_math",
+     "id": "e1",
+     "tex": "\\frac{1}{2} = \\frac{3}{6}",
+     "at": [
+      1.6,
+      36.2
+     ],
+     "size": "l",
+     "color": "fire",
+     "onWord": 2
+    },
+    {
+     "do": "write_math",
+     "id": "e2",
+     "tex": "\\frac{1}{3} = \\frac{2}{6}",
+     "at": [
+      9.4,
+      36.2
+     ],
+     "size": "l",
+     "color": "gold",
+     "onWord": 9
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "say": "Endi boʻlaklarni bitta pitsaga yigʻamiz: uchta qoʻshuv ikkita — jami beshta boʻlak!",
+   "actions": [
+    {
+     "do": "camera",
+     "at": [
+      8,
+      45.4
+     ],
+     "w": 14.6,
+     "h": 12.5
+    },
+    {
+     "do": "pizza",
+     "id": "p5",
+     "at": [
+      8,
+      43.6
+     ],
+     "r": 3.2,
+     "slices": 6,
+     "colors": [
+      "fire",
+      "fire",
+      "fire",
+      "gold",
+      "gold",
+      null
+     ],
+     "onWord": 2
+    },
+    {
+     "do": "mascot",
+     "to": [
+      13.6,
+      41
+     ],
+     "mood": "wow",
+     "onWord": 9
+    }
+   ],
+   "quiz": {
+    "q": "Demak, ½ + ⅓ nechaga teng?",
+    "options": [
+     "2/5",
+     "5/6",
+     "2/6"
+    ],
+    "answer": 1,
+    "hint": "Pitsada nechta boʻlak boʻyaldi? Hammasi nechta boʻlak edi?"
+   }
+  },
+  {
+   "id": "s8",
+   "say": "Javob: yarim qoʻshuv uchdan bir — oltidan beshga teng. Barakalla, zoʻr ishladik!",
+   "actions": [
+    {
+     "do": "write_math",
+     "id": "ans",
+     "tex": "\\frac{1}{2} + \\frac{1}{3} = \\frac{5}{6}",
+     "at": [
+      2.4,
+      49
+     ],
+     "size": "xl",
+     "onWord": 1
+    },
+    {
+     "do": "box",
+     "target": "ans",
+     "color": "gold",
+     "onWord": 8
+    },
+    {
+     "do": "sticker",
+     "id": "star",
+     "kind": "star",
+     "at": [
+      14.2,
+      45.6
+     ],
+     "size": 2.2,
+     "rotate": 12,
+     "onWord": 9
+    },
+    {
+     "do": "sticker",
+     "id": "zor",
+     "kind": "zor",
+     "at": [
+      2.4,
+      41
+     ],
+     "size": 2.8,
+     "rotate": -12,
+     "onWord": 10
+    },
+    {
+     "do": "mascot",
+     "to": [
+      14.4,
+      41.4
+     ],
+     "mood": "happy",
+     "onWord": 9
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "say": "Mana butun yoʻlimiz. Kasrlarni qoʻshishdan oldin boʻlaklarni bir xil qilamiz!",
+   "actions": [
+    {
+     "do": "camera",
+     "at": [
+      8,
+      26
+     ],
+     "w": 20,
+     "h": 54
+    },
+    {
+     "do": "sticker",
+     "id": "trophy",
+     "kind": "trophy",
+     "at": [
+      8,
+      54.4
+     ],
+     "size": 3,
+     "rotate": 0,
+     "onWord": 6
+    },
+    {
+     "do": "mascot",
+     "to": [
+      12.2,
+      54.4
+     ],
+     "mood": "happy",
+     "onWord": 6
+    }
+   ]
+  }
+ ]
+}

@@ -68,7 +68,7 @@ def _post(path: str, body: dict, timeout: float) -> dict:
 
 def chat(prompt: str, images: list[bytes | str | Path] | None = None, *, fmt: str | dict = "json",
          system: str | None = None, timeout: float | None = None, num_ctx: int = 8192,
-         max_tokens: int | None = None) -> str:
+         max_tokens: int | None = None, model: str | None = None) -> str:
     """Modelga bitta so'rov; javob matni. `fmt` = "json" yoki JSON Schema (Ollama structured output)."""
     msgs = []
     if system:
@@ -77,7 +77,7 @@ def chat(prompt: str, images: list[bytes | str | Path] | None = None, *, fmt: st
     if images:
         user["images"] = [base64.b64encode(shrink(image_bytes(i))).decode() for i in images]
     msgs.append(user)
-    body = {"model": MODEL, "stream": False, "keep_alive": "15m", "messages": msgs,
+    body = {"model": model or MODEL, "stream": False, "keep_alive": "15m", "messages": msgs,
             "options": {"temperature": 0, "num_ctx": num_ctx}}
     if max_tokens:  # model ba'zan bir xil qatorni cheksiz takrorlaydi — javobni cheklaymiz
         body["options"]["num_predict"] = max_tokens

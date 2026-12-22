@@ -1,0 +1,15 @@
+Masala: {problem}
+{context}
+Shu masalani doskada 3–7 qadamda tushuntiradigan dars rejasini tuz.
+
+Qoidalar:
+- "say": o'quvchiga aytiladigan bitta gap (8–22 so'z, o'zbekcha lotin).
+- "math": shu qadamda doskaga yoziladigan qisqa ifoda, LaTeX'da (masalan "40000 \cdot 25\% = ?", "\frac{3}{6} + \frac{2}{6}", "S = \frac{a \cdot h}{2}"). Bitta qatorga sig'sin (≤ 28 belgi). Agar qadamda yozish kerak bo'lmasa — bo'sh qator "".
+- Sonlarni minglik bo'shliqsiz yoz: 40000.
+- "note": muhim qoida yoki formula bo'lsa — qisqa eslatma (≤ 12 so'z), aks holda "".
+- Har qadam yangi narsa qo'shsin: bir xil gapni takrorlama. Har qadamda "math" bo'lsin.
+- Birinchi qadam masala shartini qisqa aytadi va asosiy ma'lumotni yozadi.
+- Oxirgi qadam javobni aytadi; uning "math" i faqat javob (masalan "30000 \text{ so'm}" yoki "x = 5").
+- "answer": yakuniy javob oddiy matnda (masalan "30 000 so'm").
+- "title": dars nomi (≤ 6 so'z). "topic": bitta so'z (masalan "foizlar", "kasrlar", "geometriya", "tenglamalar").
+{verified}

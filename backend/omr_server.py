@@ -7,6 +7,7 @@ Yo'llar main.py dagi bilan bir xil:
   /api/lab/omr/*              sinov laboratoriyasi
   /api/omr/report/*           natija xulosasini Telegram guruhga (OMR_BOT_TOKEN)
   /api/ai/*                   lokal AI (Ollama, Qwen2.5-VL) bilan tekshiruvlar — o'qituvchi kompyuterida
+  /api/ai/tutor/*             repetitor doskasi: masaladan animatsiyali dars (lokal AI + SymPy)
   /health                     Render tekshiruvi
 """
 from __future__ import annotations
@@ -22,6 +23,7 @@ from app.api.omr_live import router as omr_live_router
 from app.api.omr_report import router as omr_report_router
 from app.api.omr_sheet import router as omr_sheet_router
 from app.omr.router import router as lab_omr_router
+from app.tutor.router import router as tutor_router
 
 logging.basicConfig(level=logging.INFO)
 
@@ -38,6 +40,7 @@ app.include_router(omr_live_router, prefix="/api")
 app.include_router(lab_omr_router, prefix="/api")
 app.include_router(omr_report_router, prefix="/api")
 app.include_router(ai_check_router, prefix="/api")
+app.include_router(tutor_router, prefix="/api")
 
 
 @app.get("/health")

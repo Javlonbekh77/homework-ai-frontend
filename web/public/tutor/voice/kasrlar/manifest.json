@@ -1,0 +1,474 @@
+{
+ "steps": {
+  "s1": {
+   "audio": "s1.mp3",
+   "words": [
+    {
+     "word": "Salom!",
+     "start": 0,
+     "end": 400
+    },
+    {
+     "word": "Bugun",
+     "start": 420,
+     "end": 560
+    },
+    {
+     "word": "yarim",
+     "start": 620,
+     "end": 880
+    },
+    {
+     "word": "bilan",
+     "start": 900,
+     "end": 1040
+    },
+    {
+     "word": "uchdan",
+     "start": 1100,
+     "end": 1440
+    },
+    {
+     "word": "birni",
+     "start": 1500,
+     "end": 1840
+    },
+    {
+     "word": "qoʻshamiz.",
+     "start": 1880,
+     "end": 2520
+    },
+    {
+     "word": "Buni",
+     "start": 2540,
+     "end": 2720
+    },
+    {
+     "word": "pitsa",
+     "start": 2784,
+     "end": 3120
+    },
+    {
+     "word": "yordamida",
+     "start": 3160,
+     "end": 3600
+    },
+    {
+     "word": "tushunish",
+     "start": 3640,
+     "end": 4000
+    },
+    {
+     "word": "juda",
+     "start": 4040,
+     "end": 4320
+    },
+    {
+     "word": "oson!",
+     "start": 4400,
+     "end": 5280
+    }
+   ]
+  },
+  "s2": {
+   "audio": "s2.mp3",
+   "words": [
+    {
+     "word": "Birinchi",
+     "start": 0,
+     "end": 240
+    },
+    {
+     "word": "pitsani",
+     "start": 304,
+     "end": 720
+    },
+    {
+     "word": "ikkita",
+     "start": 773,
+     "end": 1120
+    },
+    {
+     "word": "teng",
+     "start": 1152,
+     "end": 1280
+    },
+    {
+     "word": "boʻlakka",
+     "start": 1333,
+     "end": 1760
+    },
+    {
+     "word": "kesamiz.",
+     "start": 1820,
+     "end": 2440
+    },
+    {
+     "word": "Bitta",
+     "start": 2460,
+     "end": 2720
+    },
+    {
+     "word": "boʻlagi",
+     "start": 2747,
+     "end": 3280
+    },
+    {
+     "word": "—",
+     "start": 3360,
+     "end": 3440
+    },
+    {
+     "word": "yarim,",
+     "start": 3480,
+     "end": 3760
+    },
+    {
+     "word": "yaʼni",
+     "start": 3787,
+     "end": 4080
+    },
+    {
+     "word": "ikkidan",
+     "start": 4133,
+     "end": 4560
+    },
+    {
+     "word": "bir.",
+     "start": 4640,
+     "end": 5200
+    }
+   ]
+  },
+  "s3": {
+   "audio": "s3.mp3",
+   "words": [
+    {
+     "word": "Ikkinchi",
+     "start": 0,
+     "end": 400
+    },
+    {
+     "word": "pitsani",
+     "start": 464,
+     "end": 880
+    },
+    {
+     "word": "esa",
+     "start": 960,
+     "end": 1200
+    },
+    {
+     "word": "uchta",
+     "start": 1240,
+     "end": 1520
+    },
+    {
+     "word": "teng",
+     "start": 1568,
+     "end": 1760
+    },
+    {
+     "word": "boʻlakka",
+     "start": 1813,
+     "end": 2240
+    },
+    {
+     "word": "kesamiz.",
+     "start": 2320,
+     "end": 2960
+    },
+    {
+     "word": "Bitta",
+     "start": 3000,
+     "end": 3360
+    },
+    {
+     "word": "boʻlagi",
+     "start": 3413,
+     "end": 3840
+    },
+    {
+     "word": "—",
+     "start": 3880,
+     "end": 3920
+    },
+    {
+     "word": "uchdan",
+     "start": 3980,
+     "end": 4320
+    },
+    {
+     "word": "bir.",
+     "start": 4420,
+     "end": 4960
+    }
+   ]
+  },
+  "s5": {
+   "audio": "s5.mp3",
+   "words": [
+    {
+     "word": "Yechim",
+     "start": 0,
+     "end": 480
+    },
+    {
+     "word": "—",
+     "start": 600,
+     "end": 720
+    },
+    {
+     "word": "ikkala",
+     "start": 773,
+     "end": 1120
+    },
+    {
+     "word": "pitsani",
+     "start": 1168,
+     "end": 1600
+    },
+    {
+     "word": "bir",
+     "start": 1640,
+     "end": 1760
+    },
+    {
+     "word": "xil,",
+     "start": 1840,
+     "end": 2160
+    },
+    {
+     "word": "oltita",
+     "start": 2200,
+     "end": 2640
+    },
+    {
+     "word": "teng",
+     "start": 2704,
+     "end": 2960
+    },
+    {
+     "word": "boʻlakka",
+     "start": 2987,
+     "end": 3440
+    },
+    {
+     "word": "kesish.",
+     "start": 3540,
+     "end": 4160
+    },
+    {
+     "word": "Bu",
+     "start": 4213,
+     "end": 4320
+    },
+    {
+     "word": "umumiy",
+     "start": 4400,
+     "end": 4880
+    },
+    {
+     "word": "maxraj",
+     "start": 4980,
+     "end": 5520
+    },
+    {
+     "word": "deyiladi.",
+     "start": 5573,
+     "end": 6400
+    }
+   ]
+  },
+  "s6": {
+   "audio": "s6.mp3",
+   "words": [
+    {
+     "word": "Qarang:",
+     "start": 0,
+     "end": 560
+    },
+    {
+     "word": "yarim",
+     "start": 620,
+     "end": 880
+    },
+    {
+     "word": "—",
+     "start": 920,
+     "end": 960
+    },
+    {
+     "word": "oltidan",
+     "start": 1040,
+     "end": 1520
+    },
+    {
+     "word": "uchta",
+     "start": 1580,
+     "end": 1920
+    },
+    {
+     "word": "boʻlak,",
+     "start": 1947,
+     "end": 2720
+    },
+    {
+     "word": "uchdan",
+     "start": 2780,
+     "end": 3120
+    },
+    {
+     "word": "bir",
+     "start": 3180,
+     "end": 3360
+    },
+    {
+     "word": "esa",
+     "start": 3440,
+     "end": 3680
+    },
+    {
+     "word": "—",
+     "start": 3720,
+     "end": 3760
+    },
+    {
+     "word": "oltidan",
+     "start": 3800,
+     "end": 4240
+    },
+    {
+     "word": "ikkita",
+     "start": 4293,
+     "end": 4560
+    },
+    {
+     "word": "boʻlak.",
+     "start": 4613,
+     "end": 5520
+    }
+   ]
+  },
+  "s8": {
+   "audio": "s8.mp3",
+   "words": [
+    {
+     "word": "Javob:",
+     "start": 0,
+     "end": 480
+    },
+    {
+     "word": "yarim",
+     "start": 540,
+     "end": 800
+    },
+    {
+     "word": "qoʻshuv",
+     "start": 880,
+     "end": 1200
+    },
+    {
+     "word": "uchdan",
+     "start": 1280,
+     "end": 1680
+    },
+    {
+     "word": "bir",
+     "start": 1740,
+     "end": 1920
+    },
+    {
+     "word": "—",
+     "start": 2000,
+     "end": 2080
+    },
+    {
+     "word": "oltidan",
+     "start": 2120,
+     "end": 2560
+    },
+    {
+     "word": "beshga",
+     "start": 2600,
+     "end": 2960
+    },
+    {
+     "word": "teng.",
+     "start": 3040,
+     "end": 3920
+    },
+    {
+     "word": "Barakalla,",
+     "start": 4060,
+     "end": 4960
+    },
+    {
+     "word": "zoʻr",
+     "start": 4987,
+     "end": 5173
+    },
+    {
+     "word": "ishladik!",
+     "start": 5182,
+     "end": 6000
+    }
+   ]
+  },
+  "s9": {
+   "audio": "s9.mp3",
+   "words": [
+    {
+     "word": "Mana",
+     "start": 0,
+     "end": 240
+    },
+    {
+     "word": "butun",
+     "start": 280,
+     "end": 480
+    },
+    {
+     "word": "yoʻlimiz.",
+     "start": 533,
+     "end": 1120
+    },
+    {
+     "word": "Kasrlarni",
+     "start": 1320,
+     "end": 2240
+    },
+    {
+     "word": "qoʻshishdan",
+     "start": 2320,
+     "end": 2800
+    },
+    {
+     "word": "oldin",
+     "start": 2860,
+     "end": 3120
+    },
+    {
+     "word": "boʻlaklarni",
+     "start": 3173,
+     "end": 3840
+    },
+    {
+     "word": "bir",
+     "start": 3880,
+     "end": 4000
+    },
+    {
+     "word": "xil",
+     "start": 4040,
+     "end": 4160
+    },
+    {
+     "word": "qilamiz!",
+     "start": 4200,
+     "end": 5120
+    }
+   ]
+  }
+ }
+}

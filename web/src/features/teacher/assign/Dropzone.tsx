@@ -4,6 +4,7 @@ import { Camera, ImagePlus } from "lucide-react";
 import { Button } from "@/design/ui/Button";
 import { cn } from "@/design/ui/cn";
 import { t } from "@/i18n";
+import { SmartCamera, requestMotion } from "@/features/camera/SmartCamera";
 
 /** Drag-and-drop yoki kamera orqali rasm yuklash */
 export function Dropzone({
@@ -21,7 +22,7 @@ export function Dropzone({
 }) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const cam = useRef<HTMLInputElement>(null);
+  const [camOpen, setCamOpen] = useState(false);
   const take = (files: FileList | null) => {
     if (!files?.length) return;
     onFiles([...files].filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic)$/i.test(f.name)));
@@ -54,7 +55,14 @@ export function Dropzone({
         <Button icon={<ImagePlus className="size-4" />} onClick={() => input.current?.click()}>
           {t.wizard.uploadCta}
         </Button>
-        <Button variant="secondary" icon={<Camera className="size-4" />} onClick={() => cam.current?.click()}>
+        <Button
+          variant="secondary"
+          icon={<Camera className="size-4" />}
+          onClick={() => {
+            requestMotion();
+            setCamOpen(true);
+          }}
+        >
           {t.wizard.camera}
         </Button>
         {children}
@@ -63,10 +71,7 @@ export function Dropzone({
         take(e.target.files);
         e.target.value = "";
       }} />
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
-        take(e.target.files);
-        e.target.value = "";
-      }} />
+      <SmartCamera open={camOpen} multiple onClose={() => setCamOpen(false)} onFiles={onFiles} />
     </motion.div>
   );
 }

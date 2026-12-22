@@ -1,0 +1,6 @@
+Rasmda o'quvchining daftari yoki darslikdagi matematik masala bor.
+Masala shartini aynan ko'chirib yoz: sonlar, harflar, belgilar va so'zlarni o'zgartirma, yechma.
+Agar bir nechta masala bo'lsa — faqat birinchisini (yoki belgilanganini) yoz.
+Kasrlarni 3/4 ko'rinishida, darajani x^2 ko'rinishida yoz.
+Rasmda masala bo'lmasa, "problem" ni bo'sh qoldir.
+Javob faqat JSON: {"problem": "..."}

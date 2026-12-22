@@ -112,6 +112,15 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        // Uchqun doskasi — alohida "olam" (ilova menyusiz, butun ekran)
+        path: "student/tutor",
+        element: L(() => import("@/features/tutor/TutorWorld")),
+        children: [
+          { index: true, element: L(() => import("@/features/tutor/TutorHome")) },
+          { path: ":id", element: L(() => import("@/features/tutor/LessonPage")) },
+        ],
+      },
+      {
         path: "student",
         element: <StudentLayout />,
         children: [
@@ -123,7 +132,7 @@ export const router = createBrowserRouter([
           { path: "results/:id", element: L(() => import("@/features/student/result/ResultPage")) },
           { path: "practice", element: L(() => import("@/features/student/practice/PracticePage")) },
           { path: "profile", element: L(() => import("@/features/student/profile/StudentProfilePage")) },
-          { path: "tutor", element: L(() => import("@/features/student/tutor/TutorPage")) },
+          { path: "tutor/chat", element: L(() => import("@/features/student/tutor/TutorPage")) },
           { path: "notifications", element: <RoleNotifications role="student" /> },
           { path: "*", element: <NotFound /> },
         ],

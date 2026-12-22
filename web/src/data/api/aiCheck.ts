@@ -43,6 +43,10 @@ export async function toAiJpeg(file: Blob): Promise<Blob> {
   }
 }
 
+export async function aiCall<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return call<T>(path, init);
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   const pw = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(PW_KEY) : null;

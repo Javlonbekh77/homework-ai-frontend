@@ -9,7 +9,7 @@ import { t } from "@/i18n";
 import type { Role } from "@/data/types";
 
 /** Demo: URL orqali kirilsa rol avtomatik moslanadi */
-function useEnsureRole(role: Role) {
+export function useEnsureRole(role: Role) {
   const current = useUi((s) => s.role);
   const signedIn = useUi((s) => s.signedIn);
   useEffect(() => {
@@ -38,8 +38,23 @@ export function TeacherLayout() {
   );
 }
 
+/** Repetitor doskasi: telefon boʻsh turganda kodini oldindan yuklab qoʻyamiz — bosilganda darhol ochiladi */
+function usePrefetchTutor() {
+  useEffect(() => {
+    const run = () => {
+      void import("@/features/tutor/TutorWorld");
+      void import("@/features/tutor/TutorHome");
+      void import("@/features/tutor/LessonPage");
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(run);
+    else window.setTimeout(run, 2500);
+  }, []);
+}
+
 export function StudentLayout() {
   useEnsureRole("student");
+  usePrefetchTutor();
   const items: NavItem[] = [
     { to: "/student", label: t.nav.home, icon: Home, end: true },
     { to: "/student/tasks", label: t.nav.tasks, icon: ListChecks },
