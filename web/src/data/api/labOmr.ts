@@ -6,7 +6,7 @@
 import { omrApiBase } from "./omrSheet";
 
 /** VITE_API_BASE_URL boʻlmasa — skaner bilan bir xil server (deploy qilingan saytda OMR backend tunneli) */
-const AI_KEY = "smartcheck.aiApi";
+export const AI_KEY = "smartcheck.aiApi";
 
 /**
  * Nazorat ishi uchun lokal AI serveri (oʻqituvchi kompyuteri, tunnel orqali).

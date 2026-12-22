@@ -5,7 +5,7 @@ import { useClasses } from "@/data/hooks";
 import { Page } from "@/design/motion";
 import { Skeleton } from "@/design/ui/Skeleton";
 import { cn } from "@/design/ui/cn";
-import { AiStatus } from "@/features/ai/AiStatus";
+import { AiDot } from "@/features/ai/AiStatus";
 import { PageHeader } from "../shared/bits";
 import { TaskList } from "./TaskList";
 import { useTasks, type TaskKind } from "./taskStore";
@@ -32,8 +32,7 @@ export default function CheckHubPage() {
   const tasks = useTasks((s) => s.tasks);
   return (
     <Page>
-      <PageHeader title={k.hubTitle} subtitle={k.hubBody} />
-      <AiStatus className="mb-5" />
+      <PageHeader title={<span className="inline-flex items-center gap-3">{k.hubTitle} <AiDot /></span>} subtitle={k.hubBody} />
       <div className="grid gap-4 md:grid-cols-3">
         {KINDS.map((tp, i) => {
           const n = tasks.filter((x) => x.kind === tp.id).length;

@@ -1,6 +1,6 @@
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowRight, ArrowUpRight, ClipboardCheck, FilePlus2, Inbox, NotebookPen, Printer, Repeat2, TrendingUp, UsersRound, CheckCheck, FileCheck2 } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Inbox, NotebookPen, Plus, Printer, Repeat2, ScanLine, TrendingUp, UserPlus, UsersRound, CheckCheck, FileCheck2 } from "lucide-react";
 import { TopicBars } from "@/design/charts/LazyCharts";
 import { useDashboard } from "@/data/hooks";
 import { Card } from "@/design/ui/Card";
@@ -8,15 +8,14 @@ import { Button } from "@/design/ui/Button";
 import { Avatar } from "@/design/ui/Avatar";
 import { Badge } from "@/design/ui/Badge";
 import { CountUp } from "@/design/ui/CountUp";
-import { ProgressBar, ProgressRing } from "@/design/ui/Progress";
+import { ProgressBar } from "@/design/ui/Progress";
 import { Sparkline } from "@/design/ui/Sparkline";
 import { SkeletonPage } from "@/design/ui/Skeleton";
 import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { Page, Stagger, StaggerItem } from "@/design/motion";
-import { FlameIcon } from "@/design/Uchqun";
 import { cn } from "@/design/ui/cn";
 import { minutesAgo } from "@/features/notifications/NotificationBell";
-import { dayPart, daysUntil, fmtScore, JobCard, longDate, SectionTitle } from "../shared/bits";
+import { dayPart, daysUntil, fmtScore, longDate, SectionTitle } from "../shared/bits";
 import type { ActivityItem } from "@/data/types";
 import { t } from "@/i18n";
 
@@ -34,7 +33,13 @@ export default function DashboardPage() {
   const savedH = Math.floor(data.saved_minutes_week / 60);
   const savedM = data.saved_minutes_week % 60;
   const growth = Math.round((data.saved_minutes_week / data.saved_minutes_prev_week - 1) * 100);
-  const usage = data.teacher.checks_used / data.teacher.checks_limit;
+
+  const quick = [
+    { label: d.quick.scan, icon: ScanLine, run: () => nav("/teacher/check/test") },
+    { label: d.quick.give, icon: Plus, run: () => nav("/teacher/check/homework") },
+    { label: d.quick.blank, icon: Printer, run: () => nav("/teacher/tests/new") },
+    { label: d.quick.cls, icon: UserPlus, run: () => nav("/teacher/classes?new=1") },
+  ];
 
   const kpis = [
     { key: "checked", label: d.kpi.checked, value: <CountUp to={data.kpis.checked.value} />, trend: data.kpis.checked.trend, color: "var(--primary)" },
@@ -58,7 +63,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Tejalgan vaqt + fon + tarif */}
+      {/* Tejalgan vaqt + tez amallar */}
       <div className="grid gap-4 lg:grid-cols-12">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -78,30 +83,31 @@ export default function DashboardPage() {
           <p className="relative mt-3 text-xs text-white/85">{d.saved.note}</p>
         </motion.div>
 
-        <Card className="p-5 lg:col-span-4">
-          <SectionTitle title={d.jobs.title} action={<Link to="/teacher/check/control" className="text-sm font-semibold text-primary-ink hover:underline">+</Link>} />
-          {data.jobs.length ? (
-            <div className="space-y-3">
-              {data.jobs.slice(0, 2).map((j) => <JobCard key={j.id} job={j} compact={data.jobs.length > 1} />)}
-            </div>
-          ) : (
-            <EmptyState compact mood="sleepy" title={d.jobs.empty} />
-          )}
-        </Card>
-
-        <Card className="flex flex-col p-5 lg:col-span-3">
-          <SectionTitle title={d.usage.title} />
-          <div className="flex flex-1 items-center gap-4 lg:flex-col lg:justify-center">
-            <ProgressRing value={usage} size={112} stroke={12} tone={usage > 0.8 ? "ember" : "fire"} label={d.usage.of(data.teacher.checks_used, data.teacher.checks_limit)}>
-              <span className="font-display text-xl font-bold tnum"><CountUp to={data.teacher.checks_used} /></span>
-              <span className="-mt-2 block text-xs text-muted tnum">/ {data.teacher.checks_limit}</span>
-            </ProgressRing>
-            <div className="lg:text-center">
-              <p className="text-sm text-muted">{d.usage.left(data.teacher.checks_limit - data.teacher.checks_used)}</p>
-              <Link to="/teacher/profile#plan" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">
-                {d.usage.upgrade} <ArrowUpRight className="size-4" />
-              </Link>
-            </div>
+        {/* Tez amallar (fon tekshiruvi va tarif oʻrnida) */}
+        <Card className="flex items-center p-5 lg:col-span-7">
+          <div className="grid w-full grid-cols-4 gap-2 sm:gap-4">
+            {quick.map((q, i) => (
+              <motion.button
+                key={q.label}
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                whileHover={{ y: -3 }}
+                onClick={q.run}
+                className="group flex flex-col items-center gap-2.5 rounded-[18px] p-1 text-center focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span
+                  className={cn(
+                    "grid aspect-square w-full max-w-[84px] place-items-center rounded-[24px] transition-shadow",
+                    i === 0
+                      ? "bg-cta text-white shadow-[0_14px_28px_-12px_rgba(226,70,42,0.75)]"
+                      : "border-2 border-border bg-surface text-primary group-hover:shadow-md",
+                  )}
+                >
+                  <q.icon className="size-7 sm:size-8" strokeWidth={2} />
+                </span>
+                <span className="text-[13px] font-semibold leading-tight sm:text-sm">{q.label}</span>
+              </motion.button>
+            ))}
           </div>
         </Card>
       </div>
@@ -170,7 +176,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Muddatlar + faollik + tez amallar */}
+      {/* Muddatlar + faollik */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="p-5 lg:col-span-5">
           <SectionTitle title={d.deadlines.title} subtitle={d.deadlines.subtitle} />
@@ -201,7 +207,7 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card className="p-5 lg:col-span-4">
+        <Card className="p-5 lg:col-span-7">
           <SectionTitle title={d.activity.title} />
           <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-border">
             {data.activity.map((a) => {
@@ -221,33 +227,6 @@ export default function DashboardPage() {
           </ol>
         </Card>
 
-        <Card className="p-5 lg:col-span-3">
-          <SectionTitle title={d.quick.title} />
-          <div className="grid grid-cols-2 gap-2.5">
-            {[
-              { label: d.quick.assign, icon: NotebookPen, run: () => nav("/teacher/check"), fire: true },
-              { label: d.quick.test, icon: ClipboardCheck, run: () => nav("/teacher/check/test") },
-              { label: d.quick.cls, icon: FilePlus2, run: () => nav("/teacher/classes?new=1") },
-              { label: d.quick.blank, icon: Printer, run: () => nav("/teacher/tests/new") },
-            ].map((q) => (
-              <motion.button
-                key={q.label}
-                type="button"
-                whileTap={{ scale: 0.96 }}
-                whileHover={{ y: -2 }}
-                onClick={q.run}
-                className={cn("flex min-h-24 flex-col items-start justify-between gap-2 rounded-[16px] p-3 text-left text-sm font-semibold", q.fire ? "bg-cta text-on-primary" : "bg-surface-2 hover:bg-surface-3")}
-              >
-                <q.icon className="size-5" />
-                {q.label}
-              </motion.button>
-            ))}
-          </div>
-          <div className="mt-4 flex items-center gap-2 rounded-[14px] bg-primary-soft/60 p-3 text-sm">
-            <FlameIcon size={20} />
-            <span className="text-muted"><kbd className="rounded border border-border bg-surface px-1 text-xs font-semibold text-text">Ctrl K</kbd> — {d.quick.cmdkHint}</span>
-          </div>
-        </Card>
       </div>
     </Page>
   );

@@ -2,11 +2,12 @@
  * Lokal AI (oʻqituvchi kompyuteridagi Ollama + Qwen2.5-VL) bilan tekshiruvlar — haqiqiy backend: /api/ai/*.
  * Shablonli (doirachali blank) testlar bu yerda emas: ular /scan (OpenCV) orqali.
  *
- * Server: `?ai=https://…` havolasi bilan eslab qolingan lokal AI manzili (labOmr.aiApiBase),
+ * Server: oʻqituvchi kompyuterining manzili — avtomatik (aiEndpoint) yoki `?ai=https://…` havolasidan (labOmr.aiApiBase),
  * boʻlmasa VITE_API_BASE_URL yoki skaner serveri.
  */
 import type { AnswerProblem, EvaluatedProblem, JobPage } from "../types";
 import { aiApiBase } from "./labOmr";
+import { aiReady, discoverAi } from "./aiEndpoint";
 import { omrApiBase } from "./omrSheet";
 
 const PW_KEY = "sc-lab-pw";
@@ -46,11 +47,18 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   const pw = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(PW_KEY) : null;
   if (pw) headers.set("X-Lab-Password", pw);
+  await aiReady;
   let res: Response;
   try {
     res = await fetch(`${aiBase()}/ai${path}`, { ...init, headers });
   } catch {
-    throw new AiError("network", 0);
+    // kompyuter qayta ishga tushgan boʻlsa — yangi manzil: bir marta qayta urinamiz
+    if (!(await discoverAi(true))) throw new AiError("network", 0);
+    try {
+      res = await fetch(`${aiBase()}/ai${path}`, { ...init, headers });
+    } catch {
+      throw new AiError("network", 0);
+    }
   }
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { detail?: unknown } | null;

@@ -1,17 +1,18 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronRight, Hourglass, Loader2, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, Hourglass, Loader2, X } from "lucide-react";
 import { api } from "@/data/api";
 import { Page, Stagger, StaggerItem } from "@/design/motion";
-import { Card } from "@/design/ui/Card";
+import { cn } from "@/design/ui/cn";
+import { FlameIcon } from "@/design/Uchqun";
 import { Badge } from "@/design/ui/Badge";
 import { Button } from "@/design/ui/Button";
 import { ProgressBar } from "@/design/ui/Progress";
 import { EmptyState } from "@/design/EmptyState";
 import { toast } from "@/design/ui/Toast";
 import { AiStatus, aiErrorText } from "@/features/ai/AiStatus";
-import { dateTime, PageHeader } from "../shared/bits";
+import { dateTime, JobStages, PageHeader } from "../shared/bits";
 import { useTasks, type PendingCheck } from "./taskStore";
 import { t } from "@/i18n";
 
@@ -72,8 +73,14 @@ function Row({ p }: { p: PendingCheck }) {
     <Badge tone="gold" icon={<Hourglass className="size-3" />}>{k.waiting}</Badge>
   );
   return (
-    <Card className="p-4">
+    <Link
+      to={`/teacher/checking/${p.job_id}`}
+      className="card block p-4 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-soft-lg"
+    >
       <div className="flex items-start gap-3">
+        <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", failed ? "bg-ember-soft" : ready ? "bg-success-soft" : "bg-primary-soft")}>
+          {failed ? <AlertTriangle className="size-5 text-ember-ink" /> : ready ? <Check className="size-5 text-success" /> : <span className="pulse-fire"><FlameIcon size={26} /></span>}
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-display text-lg font-semibold">{p.title}</p>
@@ -81,7 +88,18 @@ function Row({ p }: { p: PendingCheck }) {
           </div>
           <p className="text-sm text-muted">{p.class_name} · {dateTime(p.started_at)}</p>
         </div>
-        <Button size="icon" variant="ghost" aria-label={k.hide} onClick={() => hide(p.job_id)}><X className="size-4" /></Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={k.hide}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            hide(p.job_id);
+          }}
+        >
+          <X className="size-4" />
+        </Button>
       </div>
       {job && !failed && (
         <div className="mt-3 flex items-center gap-3">
@@ -89,13 +107,12 @@ function Row({ p }: { p: PendingCheck }) {
           <span className="text-sm font-semibold tnum">{job.done}/{job.total}</span>
         </div>
       )}
+      {job && !failed && !ready && <div className="mt-4"><JobStages stage={job.stage} /></div>}
       {failed && <p className="mt-2 text-sm text-ember-ink">{job?.error ?? aiErrorText(error)}</p>}
-      {(ready || (job?.done ?? 0) > 0) && (
-        <Link to={`/teacher/checking/${p.job_id}`} className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-primary-ink hover:underline">
-          {k.open} <ChevronRight className="size-4" />
-        </Link>
-      )}
-    </Card>
+      <span className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-primary-ink">
+        {ready ? k.open : k.watch} <ChevronRight className="size-4" />
+      </span>
+    </Link>
   );
 }
 
