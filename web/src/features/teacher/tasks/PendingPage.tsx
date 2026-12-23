@@ -14,9 +14,28 @@ import { toast } from "@/design/ui/Toast";
 import { AiStatus, aiErrorText } from "@/features/ai/AiStatus";
 import { dateTime, JobStages, PageHeader } from "../shared/bits";
 import { useTasks, type PendingCheck } from "./taskStore";
+import { omrReport } from "@/data/api/omrReport";
+import { useClassGroups } from "@/features/telegram/classGroups";
+import { toReport } from "@/features/telegram/report";
 import { t } from "@/i18n";
 
 const k = t.tasks;
+
+/** Sinf Telegram guruhga ulangan va «avtomatik» yoqilgan bo'lsa — xulosani yuboradi */
+async function autoSend(p: PendingCheck, kind: "test" | "control") {
+  const classId = p.class_id ?? useTasks.getState().tasks.find((x) => x.id === p.task_id)?.class_id;
+  const g = useClassGroups.getState();
+  const link = classId ? g.links[classId] : undefined;
+  if (!link?.auto || g.sent[p.job_id]) return;
+  try {
+    const rows = await api.getJobResults(p.job_id);
+    await omrReport.send(toReport(link.group.id, `${p.class_name} · ${p.title}`, kind, rows));
+    g.markSent(p.job_id);
+    toast.success("Xulosa Telegram guruhga yuborildi", { body: link.group.title });
+  } catch {
+    toast.error("Telegramga yuborilmadi", { body: "Natijalar sahifasidan qayta yuboring" });
+  }
+}
 
 /** Orqadagi tekshiruvlarni kuzatadi (har qaysi sahifada): tugasa — ogohlantirish */
 export function PendingWatcher() {
@@ -46,6 +65,7 @@ export function PendingWatcher() {
       update(p.job_id, { notified: true, finished: true, failed: !!job.error });
       void qc.invalidateQueries({ queryKey: ["notifications"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
+      if (!job.error) void autoSend(p, job.kind);
       if (job.error) toast.error(`${p.title}: ${k.failed}`, { body: job.error });
       else toast.success(k.doneToast(p.title), { body: k.doneBody(p.class_name, job.total), action: { label: k.open, run: () => nav(`/teacher/checking/${p.job_id}`) } });
     });
@@ -87,6 +107,11 @@ function Row({ p }: { p: PendingCheck }) {
             {status}
           </div>
           <p className="text-sm text-muted">{p.class_name} · {dateTime(p.started_at)}</p>
+          {job && !failed && !ready && (
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-ink tnum">
+              <Loader2 className="size-3 animate-spin" /> {k.photosChecking(p.photos ?? job.total)}
+            </p>
+          )}
         </div>
         <Button
           size="icon"

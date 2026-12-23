@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { ArrowDownUp, ChevronLeft, Clock3, Lock, QrCode, Search, Sparkles } from "lucide-react";
+import { ArrowDownUp, ChevronLeft, Clock3, Lock, QrCode, Search, Send, Sparkles } from "lucide-react";
 import { useClassDetail, useTopics } from "@/data/hooks";
 import { api } from "@/data/api";
 import { Tabs, TabPanel } from "@/design/ui/Tabs";
@@ -21,6 +21,8 @@ import { Page, Stagger, StaggerItem } from "@/design/motion";
 import { cn } from "@/design/ui/cn";
 import { useUi } from "@/app/store";
 import { ClassInvite } from "./CreateClassForm";
+import { TelegramGroupCard } from "@/features/telegram/TelegramGroupCard";
+import { useClassGroups } from "@/features/telegram/classGroups";
 import { TaskList } from "../tasks/TaskList";
 import { useTasks } from "../tasks/taskStore";
 import { fmtScore, PageHeader, pct, ScorePill, SectionTitle, shortDate, StatusChip } from "../shared/bits";
@@ -279,6 +281,9 @@ export default function ClassPage() {
   const tab = sp.get("tab") ?? "students";
   const { data, isLoading, isError, refetch } = useClassDetail(id);
   const [invite, setInvite] = useState(false);
+  const tg = sp.get("tg") === "1";
+  const setTg = (v: boolean) => setSp((p) => { const n = new URLSearchParams(p); if (v) n.set("tg", "1"); else n.delete("tg"); return n; }, { replace: true });
+  const tgLink = useClassGroups((s) => s.links[id]);
   const taskCount = useTasks((s) => s.tasks.filter((x) => x.kind === "homework" && x.class_id === id).length);
 
   if (isLoading) return <SkeletonPage />;
@@ -294,7 +299,14 @@ export default function ClassPage() {
         }
         title={<>{data.cls.name} <span className="text-muted">· {data.cls.subject}</span></>}
         subtitle={`${t.common.students(data.cls.student_count)} · ${t.teacher.classes.avg} ${fmtScore(data.cls.avg_score)} · ${t.teacher.classes.rate} ${pct(data.cls.submission_rate)}`}
-        action={<Button variant="secondary" icon={<QrCode className="size-4" />} onClick={() => setInvite(true)}>{t.teacher.classes.invite}</Button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant={tgLink ? "ghost" : "secondary"} icon={<Send className={cn("size-4", tgLink && "text-[#2AABEE]")} />} onClick={() => setTg(true)}>
+              {tgLink ? tgLink.group.title : "Telegram guruh"}
+            </Button>
+            <Button variant="secondary" icon={<QrCode className="size-4" />} onClick={() => setInvite(true)}>{t.teacher.classes.invite}</Button>
+          </div>
+        }
       />
       <Tabs
         value={tab}
@@ -313,6 +325,9 @@ export default function ClassPage() {
           <TabPanel value="analysis"><AnalysisTab detail={data} /></TabPanel>
         </div>
       </Tabs>
+      <Dialog open={tg} onOpenChange={setTg} title={`${data.cls.name} · Telegram guruh`} description="Har tekshiruvdan keyin bot xulosa va reytingni shu guruhga yuboradi" size="sm">
+        <div className="pb-4"><TelegramGroupCard classId={id} className={data.cls.name} /></div>
+      </Dialog>
       <Dialog open={invite} onOpenChange={setInvite} title={`${data.cls.name} · ${t.teacher.classes.invite}`} size="sm">
         <div className="pb-4"><ClassInvite cls={data.cls} /></div>
       </Dialog>

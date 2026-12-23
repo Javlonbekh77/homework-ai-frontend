@@ -114,12 +114,14 @@ class Row(BaseModel):
 class Report(BaseModel):
     chat_id: int
     title: str = Field(max_length=80)
+    kind: str = Field(default="test", pattern="^(test|control)$")  # control: yozma ish / uy vazifasi ("misol")
     total_q: int = Field(ge=1, le=200)
     checked: int = Field(ge=0, le=500)
     class_size: int | None = Field(default=None, ge=0, le=500)
     scores: list[int] = Field(default_factory=list, max_length=500)  # har bir o'quvchi to'g'ri javoblari
     hard: list[list[int]] = Field(default_factory=list, max_length=5)  # [[savol, xato soni], ...]
     rows: list[Row] | None = Field(default=None, max_length=500)  # ixtiyoriy: o'quvchilar ro'yxati
+    grades: list[int] = Field(default_factory=list, max_length=500)  # baholar 2–5 (taqsimot uchun)
 
 
 def _bar(n: int, of: int) -> str:
@@ -142,13 +144,20 @@ def build_text(r: Report) -> str:
             lines.append(f"<code>{_bar(n, len(sc))}</code> {name}: {n}")
     else:
         lines.append("Kalit kiritilmagan: ball hisoblanmadi")
+    g = [x for x in r.grades if 2 <= x <= 5]
+    if g:
+        lines.append("")
+        lines.append("Baholar: " + " · ".join(f"<b>{b}</b> — {g.count(b)} ta" for b in (5, 4, 3, 2) if g.count(b)))
+    item = "savol" if r.kind == "test" else "misol"
     if r.hard:
         lines.append("")
-        lines.append("Eng ko'p xato: " + ", ".join(f"{q}-savol ({n} ta)" for q, n in r.hard[:5]))
+        lines.append("Eng ko'p xato: " + ", ".join(f"{q}-{item} ({n} ta)" for q, n in r.hard[:5]))
     if r.rows:
         lines.append("")
-        for i, row in enumerate(sorted(r.rows, key=lambda x: -x.correct), 1):
-            lines.append(f"{i}. {e(row.label)} — {row.correct}/{row.total}")
+        lines.append("🏆 <b>Reyting</b>")
+        medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+        for i, row in enumerate(sorted(r.rows, key=lambda x: -x.correct / x.total), 1):
+            lines.append(f"{medals.get(i, f'{i}.')} {e(row.label)} — {row.correct}/{row.total}")
     lines += ["", "<i>SmartCheck</i>"]
     text = "\n".join(lines)
     return text if len(text) <= 4000 else text[:3990] + "\n…"

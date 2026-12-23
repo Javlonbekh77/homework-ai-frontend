@@ -94,7 +94,16 @@ def test_send_with_rows_sorted(client, tg):
             "rows": [{"label": "№3", "correct": 4, "total": 10}, {"label": "Ali", "correct": 9, "total": 10}]}
     client.post("/api/omr/report/send", json=body)
     text = calls[-1][1]["text"]
-    assert text.index("1. Ali — 9/10") < text.index("2. №3 — 4/10")
+    assert text.index("🥇 Ali — 9/10") < text.index("🥈 №3 — 4/10")
+
+
+def test_homework_wording_and_grades(client, tg):
+    calls, _ = tg
+    body = {"chat_id": -1, "title": "Kasrlar", "kind": "control", "total_q": 5, "checked": 2, "scores": [5, 2],
+            "grades": [5, 2], "hard": [[3, 1]], "rows": [{"label": "A", "correct": 5, "total": 5}, {"label": "B", "correct": 2, "total": 5}]}
+    client.post("/api/omr/report/send", json=body)
+    text = calls[-1][1]["text"]
+    assert "3-misol (1 ta)" in text and "<b>5</b> — 1 ta" in text and "Reyting" in text
 
 
 def test_send_without_key(client, tg):

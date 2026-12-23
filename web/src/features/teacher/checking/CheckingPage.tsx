@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { motion } from "motion/react";
-import { AlertTriangle, Download, Zap } from "lucide-react";
+import { AlertTriangle, Zap } from "lucide-react";
 import { api } from "@/data/api";
 import { useUi } from "@/app/store";
 import { Card } from "@/design/ui/Card";
@@ -15,12 +14,14 @@ import { Uchqun } from "@/design/Uchqun";
 import { Page } from "@/design/motion";
 import { celebrate } from "@/design/confetti";
 import { toast } from "@/design/ui/Toast";
-import { JobStages, PageHeader, ScorePill } from "../shared/bits";
+import { JobStages, PageHeader } from "../shared/bits";
 import { Dialog } from "@/design/ui/Dialog";
 import { isAiJob } from "@/data/api/aiCheck";
 import type { JobResultDetail, JobResultRow } from "@/data/types";
 import { AiStatus } from "@/features/ai/AiStatus";
 import { MarkedPages } from "./MarkedPages";
+import { ResultsReport } from "./ResultsReport";
+import { useTasks } from "../tasks/taskStore";
 import { t } from "@/i18n";
 
 const tone: Record<string, "success" | "ember" | "gold" | undefined> = { correct: "success", incorrect: "ember", uncertain: "gold", missing: undefined };
@@ -73,6 +74,9 @@ export default function CheckingPage() {
   const celebrated = useRef(false);
   const [detail, setDetail] = useState<JobResultRow | null>(null);
   const ai = isAiJob(id);
+  const pend = useTasks((s) => s.pending.find((p) => p.job_id === id));
+  const taskCls = useTasks((s) => s.tasks.find((x) => x.id === pend?.task_id)?.class_id);
+  const classId = pend?.class_id ?? taskCls;
 
   useEffect(() => {
     if (ready && !celebrated.current && !job?.error) {
@@ -101,7 +105,12 @@ export default function CheckingPage() {
               <div className="flex-1"><ProgressBar value={job.done / job.total} tone="fire" height={10} label={`${job.done}/${job.total}`} /></div>
               <span className="font-display font-bold tnum">{job.done}/{job.total}</span>
             </div>
-            {!ready && <p className="mt-2 text-sm text-muted">{t.teacher.jobs.eta(job.eta_minutes)}</p>}
+            {!ready && (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-ink tnum">{t.tasks.photosChecking(pend?.photos ?? job.total)}</span>
+                {t.teacher.jobs.eta(job.eta_minutes)}
+              </p>
+            )}
           </div>
           {!ready && !ai &&
             (job.fast ? (
@@ -130,45 +139,10 @@ export default function CheckingPage() {
         {ai && !ready && <p className="mt-3 text-sm text-muted">{t.ai.perPhoto}</p>}
       </Card>
 
-      {ready && (
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
-              <p className="mr-auto font-display font-semibold">{c.ready}</p>
-              <Button size="sm" variant="secondary" icon={<Download className="size-4" />} onClick={() => toast.success(c.exportDone)}>{c.exportXls}</Button>
-            </div>
-            {!rows ? (
-              <div className="space-y-2 p-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-surface-2/60 text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                  <tr>
-                    <th scope="col" className="px-4 py-3">{c.table.student}</th>
-                    <th scope="col" className="px-4 py-3">{c.table.correct}</th>
-                    <th scope="col" className="hidden px-4 py-3 sm:table-cell">{c.table.uncertain}</th>
-                    <th scope="col" className="px-4 py-3">{c.table.score}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.student_id} className="border-t border-border">
-                      <td className="px-4 py-2.5 font-medium"><Link to={`/teacher/students/${r.student_id}`} className="hover:underline">{r.student_name}</Link></td>
-                      <td className="px-4 py-2.5 tnum">{r.correct}/{r.total}</td>
-                      <td className="hidden px-4 py-2.5 sm:table-cell">{r.uncertain ? <Badge tone="gold" size="sm">{r.uncertain}</Badge> : "—"}</td>
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <ScorePill score={r.score} />
-                          {r.detail && <Button size="sm" variant="ghost" onClick={() => setDetail(r)}>{t.ai.detail}</Button>}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Card>
-        </motion.div>
+      {ready && rows && (
+        <ResultsReport jobId={id} title={job.title} classId={classId} className={job.class_name} kind={job.kind} rows={rows} onDetail={setDetail} />
       )}
+      {ready && !rows && <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>}
       <DetailDialog jobId={id} row={detail} onClose={() => setDetail(null)} />
       <div className="flex justify-center"><Link to="/teacher"><Button variant="ghost">{c.backHome}</Button></Link></div>
     </Page>

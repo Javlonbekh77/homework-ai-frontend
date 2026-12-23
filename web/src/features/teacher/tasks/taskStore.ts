@@ -38,6 +38,9 @@ export interface PendingCheck {
   notified: boolean;
   finished?: boolean;
   failed?: boolean;
+  /** nechta rasm tekshirilmoqda */
+  photos?: number;
+  class_id?: ID;
 }
 
 interface TaskState {

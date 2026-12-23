@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, ChevronLeft, ImagePlus, Search, Trash2, Wand2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronLeft, Plus, RefreshCcw, Search, Trash2, UserRound } from "lucide-react";
 import { api } from "@/data/api";
 import { previewUrl } from "@/data/api/uploads";
 import { useClasses } from "@/data/hooks";
@@ -14,12 +14,13 @@ import { Badge } from "@/design/ui/Badge";
 import { Avatar } from "@/design/ui/Avatar";
 import { Input } from "@/design/ui/Field";
 import { Skeleton } from "@/design/ui/Skeleton";
+import { Dialog } from "@/design/ui/Dialog";
 import { toast } from "@/design/ui/Toast";
 import { cn } from "@/design/ui/cn";
 import { AiStatus, aiErrorText } from "@/features/ai/AiStatus";
 import { Dropzone } from "../assign/Dropzone";
 import { PageHeader } from "../shared/bits";
-import { StepNav, StepPills } from "./parts";
+import { StepNav } from "./parts";
 import { listPath } from "./TaskCard";
 import { plainAnswer, useTasks } from "./taskStore";
 import { t } from "@/i18n";
@@ -72,30 +73,18 @@ export default function CheckRunPage() {
   const cls = classes?.find((c) => c.id === task?.class_id);
   const { data: students } = useQuery({ queryKey: ["classStudents", task?.class_id], queryFn: () => api.getClassStudents(task!.class_id), enabled: !!task });
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [idx, setIdx] = useState(0);
-  const [phase, setPhase] = useState<"upload" | "assign" | "summary">("upload");
+  /** egasi almashtirilayotgan rasm (yuklanganlar ro'yxatidan) */
+  const [editIdx, setEditIdx] = useState<number | null>(null);
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const more = useRef<HTMLInputElement>(null);
+  const pageFor = useRef<string | null>(null);
+  const pageInput = useRef<HTMLInputElement>(null);
 
   const byStudent = useMemo(() => {
-    const m = new Map<string, File[]>();
-    photos.forEach((p) => p.owner && m.set(p.owner, [...(m.get(p.owner) ?? []), p.file]));
+    const m = new Map<string, number[]>();
+    photos.forEach((p, i) => p.owner && m.set(p.owner, [...(m.get(p.owner) ?? []), i]));
     return m;
   }, [photos]);
-  const unassigned = photos.filter((p) => !p.owner).length;
-
-  // klaviatura: Enter — davom etish
-  useEffect(() => {
-    if (phase !== "assign") return;
-    const on = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && photos[idx]?.owner && !(e.target instanceof HTMLInputElement)) {
-        e.preventDefault();
-        advance();
-      }
-    };
-    window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
-  });
 
   if (!task)
     return (
@@ -105,46 +94,53 @@ export default function CheckRunPage() {
       </Page>
     );
 
+  // navbatdagi rasm: almashtirilayotgan yoki birinchi egasiz rasm
+  const curIdx = editIdx ?? photos.findIndex((p) => !p.owner);
+  const cur = curIdx >= 0 ? photos[curIdx] : undefined;
+  // tanlovda faqat hali rasmi yo'q o'quvchilar (+ almashtirilayotgan rasmning egasi)
+  const free = (students ?? []).filter((st) => !byStudent.has(st.id) || st.id === cur?.owner);
+  const left = (students ?? []).filter((st) => !byStudent.has(st.id)).length;
+
   const add = (fs: File[]) => {
     if (!fs.length) return;
-    const first = photos.length;
     setPhotos((p) => [...p, ...fs.map((file) => ({ file, owner: null }))]);
-    setIdx(first);
-    setPhase("assign");
+    setEditIdx(null);
   };
 
-  function advance() {
-    const next = photos.findIndex((p, i) => i > idx && !p.owner);
-    const any = photos.findIndex((p) => !p.owner);
-    const to = next >= 0 ? next : any >= 0 && any !== idx ? any : -1;
-    if (to >= 0) setIdx(to);
-    else setPhase("summary");
-  }
-
-  const pick = (sid: string) => setPhotos((ps) => ps.map((p, i) => (i === idx ? { ...p, owner: sid } : p)));
+  const pick = (sid: string) => {
+    setPhotos((ps) => ps.map((p, i) => (i === curIdx ? { ...p, owner: sid } : p)));
+    setPicking(false);
+    setEditIdx(null);
+  };
 
   const removePhoto = (i: number) => {
-    const rest = photos.filter((_, j) => j !== i);
-    setPhotos(rest);
-    if (!rest.length) setPhase("upload");
-    else setIdx(Math.min(i, rest.length - 1));
+    setPhotos((ps) => ps.filter((_, j) => j !== i));
+    setEditIdx(null);
   };
+
+  const addPages = (fs: File[]) => {
+    const owner = pageFor.current;
+    if (!owner || !fs.length) return;
+    setPhotos((p) => [...p, ...fs.map((file) => ({ file, owner }))]);
+  };
+
+  const assigned = photos.filter((p) => p.owner).length;
 
   const start = async () => {
     if (!students) return;
     setBusy(true);
     try {
-      const files = Object.fromEntries(byStudent);
+      const files = Object.fromEntries([...byStudent].map(([sid, ix]) => [sid, ix.map((i) => photos[i].file)]));
       const job = await api.startCheckJob({
         kind: task.format === "test" ? "test" : "control",
         class_id: task.class_id,
         title: task.title,
-        files_by_student: Object.fromEntries([...byStudent].map(([sid, f]) => [sid, f.length])),
+        files_by_student: Object.fromEntries([...byStudent].map(([sid, ix]) => [sid, ix.length])),
         files,
         answer_key: task.format === "test" ? task.test_key : task.problems.map((p) => ({ problem_number: p.problem_number, correct_answer: plainAnswer(p.correct_answer) })),
         question_count: task.format === "test" ? task.question_count : undefined,
       });
-      addPending({ job_id: job.id, task_id: task.id, title: task.title, class_name: job.class_name || cls?.name || "", started_at: job.started_at });
+      addPending({ job_id: job.id, task_id: task.id, title: task.title, class_name: job.class_name || cls?.name || "", class_id: task.class_id, started_at: job.started_at, photos: assigned });
       toast.success(k.started, { body: k.startedBody });
       nav("/teacher/pending");
     } catch (e) {
@@ -154,8 +150,7 @@ export default function CheckRunPage() {
     }
   };
 
-  const cur = photos[idx];
-  const stepIdx = phase === "upload" ? 0 : phase === "assign" ? 1 : 2;
+  const owner = cur?.owner ? students?.find((s) => s.id === cur.owner) : undefined;
 
   return (
     <Page>
@@ -165,107 +160,102 @@ export default function CheckRunPage() {
             <ChevronLeft className="size-4" /> {k.toList}
           </Link>
         }
-        title={`${task.title}`}
+        title={<span className="inline-flex items-center gap-3">{task.title} <AiStatus /></span>}
         subtitle={`${cls?.name ?? ""} · ${k.format[task.format]} · ${task.format === "test" ? k.questions(task.question_count) : k.problems(task.problems.length)}`}
       />
-      <StepPills steps={[k.runDrop, k.whose, k.summary]} current={stepIdx} />
-      <input ref={more} type="file" accept="image/*" multiple hidden onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      <input ref={pageInput} type="file" accept="image/*" multiple hidden onChange={(e) => { addPages([...(e.target.files ?? [])]); e.target.value = ""; }} />
 
       <AnimatePresence mode="wait">
-        <motion.div key={phase + (phase === "assign" ? idx : "")} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}>
-          {phase === "upload" && (
-            <Card className="space-y-5 p-5 md:p-7">
-              <AiStatus />
-              <Dropzone title={k.runDrop} body={k.runDropBody} onFiles={add} />
-              {photos.length > 0 && <Button variant="secondary" onClick={() => setPhase("summary")}>{k.summary}</Button>}
-            </Card>
-          )}
-
-          {phase === "assign" && cur && (
+        <motion.div key={cur ? `p${curIdx}` : `drop${photos.length}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.18 }}>
+          {cur ? (
             <Card className="p-4 md:p-6">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <Badge tone="primary" className="tnum">{k.photoOf(idx + 1, photos.length)}</Badge>
-                {unassigned > 0 && <span className="text-sm text-muted">{k.unassigned(unassigned)}</span>}
-                <div className="ml-auto flex gap-1">
-                  <Button size="sm" variant="ghost" icon={<ImagePlus className="size-4" />} onClick={() => more.current?.click()}><span className="hidden sm:inline">{k.addMore}</span></Button>
-                  <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => removePhoto(idx)} aria-label={k.skipPhoto}><span className="hidden sm:inline">{k.skipPhoto}</span></Button>
-                </div>
+              <div className="mb-3 flex items-center gap-2">
+                <Badge tone="primary" className="tnum">{k.photoOf(curIdx + 1, photos.length)}</Badge>
+                <Button size="sm" variant="ghost" className="ml-auto" icon={<Trash2 className="size-4" />} onClick={() => removePhoto(curIdx)}>{k.removePhoto}</Button>
               </div>
-              <div className="grid gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:items-center">
                 <div className="overflow-hidden rounded-[16px] border border-border bg-surface-2">
-                  <img src={previewUrl(cur.file)} alt={k.photoOf(idx + 1, photos.length)} className="mx-auto max-h-[42vh] w-full object-contain md:max-h-[62vh]" />
+                  <img src={previewUrl(cur.file)} alt={k.photoOf(curIdx + 1, photos.length)} className="mx-auto max-h-[42vh] w-full object-contain md:max-h-[56vh]" />
                 </div>
-                <div>
-                  <p className="mb-3 font-display text-lg font-semibold">{k.whose}</p>
-                  {students ? <StudentPicker students={students} photos={photos} value={cur.owner} onPick={pick} /> : <Skeleton className="h-80" />}
+                <div className="space-y-2">
+                  <p className="font-display text-lg font-semibold">{k.whose}</p>
+                  {/* bitta tanlov: bosilganda sinf ro'yxati ochiladi */}
+                  <button
+                    type="button"
+                    onClick={() => setPicking(true)}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-[14px] border-2 border-primary/50 bg-surface px-3 text-left transition-colors hover:border-primary"
+                  >
+                    {owner ? <Avatar name={owner.full_name} color={owner.avatar_color} size={32} /> : <span className="grid size-8 place-items-center rounded-full bg-primary-soft text-primary-ink"><UserRound className="size-4" /></span>}
+                    <span className={cn("min-w-0 flex-1 truncate font-semibold", !owner && "text-muted")}>{owner?.full_name ?? k.pickStudent}</span>
+                    <ChevronDown className="size-5 text-muted" />
+                  </button>
+                  <p className="text-sm text-muted">{k.pickHint}</p>
                 </div>
               </div>
-              {photos.length > 1 && (
-                <div className="scrollbar-none mt-4 flex gap-2 overflow-x-auto pb-1">
-                  {photos.map((p, i) => (
-                    <button key={i} type="button" onClick={() => setIdx(i)} aria-label={k.photoOf(i + 1, photos.length)} className={cn("relative size-16 shrink-0 overflow-hidden rounded-[10px] border-2", i === idx ? "border-primary" : p.owner ? "border-success/60" : "border-border")}>
-                      <img src={previewUrl(p.file)} alt="" className="size-full object-cover" />
-                      {p.owner && <span className="absolute bottom-0.5 right-0.5 grid size-5 place-items-center rounded-full bg-success text-white"><Check className="size-3" /></span>}
-                    </button>
-                  ))}
-                </div>
-              )}
             </Card>
-          )}
-
-          {phase === "summary" && (
-            <Card className="p-5 md:p-7">
-              <div className="mb-4 flex flex-wrap items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-[14px] bg-primary-soft text-primary-ink"><Wand2 className="size-6" /></span>
-                <div className="mr-auto">
-                  <p className="font-display text-lg font-semibold">{k.summary}</p>
-                  <p className="text-sm text-muted">{k.summaryBody(byStudent.size, photos.length - unassigned)}</p>
-                </div>
-                <Button variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => more.current?.click()}>{k.addMore}</Button>
-              </div>
-              {unassigned > 0 && (
-                <button type="button" onClick={() => { setIdx(photos.findIndex((p) => !p.owner)); setPhase("assign"); }} className="mb-4 w-full rounded-[14px] bg-gold-soft px-4 py-3 text-left text-sm font-semibold text-gold-ink">
-                  {k.unassigned(unassigned)} — {k.change}
-                </button>
-              )}
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {[...(students ?? [])].sort((a, b) => Number(byStudent.has(b.id)) - Number(byStudent.has(a.id))).map((st) => {
-                  const fs = photos.map((p, i) => ({ ...p, i })).filter((p) => p.owner === st.id);
-                  return (
-                    <li key={st.id} className={cn("flex min-h-14 items-center gap-3 rounded-[14px] border px-3 py-2", fs.length ? "border-success/40 bg-success-soft/30" : "border-border opacity-70")}>
-                      <Avatar name={st.full_name} color={st.avatar_color} size={32} />
-                      <span className="min-w-0 flex-1 truncate font-medium">{st.full_name}</span>
-                      {fs.length === 0 && <span className="text-xs text-muted">{k.noPhoto}</span>}
-                      {fs.map((p) => (
-                        <button key={p.i} type="button" title={k.change} onClick={() => { setIdx(p.i); setPhase("assign"); }} className="size-10 shrink-0 overflow-hidden rounded-[8px] border border-border">
-                          <img src={previewUrl(p.file)} alt="" className="size-full object-cover" />
-                        </button>
-                      ))}
-                    </li>
-                  );
-                })}
-              </ul>
+          ) : (
+            <Card className="space-y-4 p-5 md:p-7">
+              <Dropzone title={photos.length ? k.nextPhoto : k.runDrop} body={photos.length ? k.nextPhotoBody(left) : k.runDropBody} onFiles={add} />
+              {photos.length > 0 && left === 0 && <p className="rounded-[14px] bg-success-soft/60 px-4 py-3 text-sm font-semibold text-success-ink">{k.allTaken}</p>}
             </Card>
           )}
         </motion.div>
       </AnimatePresence>
 
-      {phase === "assign" && (
-        <StepNav
-          onBack={idx > 0 ? () => setIdx(idx - 1) : () => setPhase("upload")}
-          onNext={advance}
-          nextLabel={k.continue}
-          nextDisabled={!cur?.owner}
-          hint={cur?.owner ? students?.find((s) => s.id === cur.owner)?.full_name : k.whose}
-        />
+      {byStudent.size > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-3 font-display text-lg font-semibold">{k.uploaded(byStudent.size)}</h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            <AnimatePresence initial={false}>
+              {[...byStudent].map(([sid, ix]) => {
+                const st = students?.find((x) => x.id === sid);
+                return (
+                  <motion.li
+                    key={sid}
+                    layout
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    className="flex min-h-16 items-center gap-1.5 rounded-[14px] border border-success/40 bg-success-soft/30 px-3 py-2"
+                  >
+                    <Avatar name={st?.full_name ?? "?"} color={st?.avatar_color} size={32} />
+                    <span className="ml-1.5 min-w-0 flex-1 truncate font-medium">{st?.full_name}</span>
+                    {ix.map((i) => (
+                      <span key={i} className="relative size-9 shrink-0 overflow-hidden rounded-[8px] border border-border">
+                        <img src={previewUrl(photos[i].file)} alt="" className="size-full object-cover" />
+                      </span>
+                    ))}
+                    <Button size="icon" variant="ghost" className="size-9 min-h-9 shrink-0" aria-label={k.addPage} title={k.addPage} onClick={() => { pageFor.current = sid; pageInput.current?.click(); }}>
+                      <Plus className="size-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="size-9 min-h-9 shrink-0" aria-label={k.change} title={k.change} onClick={() => { setEditIdx(ix[0]); setPicking(true); }}>
+                      <RefreshCcw className="size-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="size-9 min-h-9 shrink-0" aria-label={k.removePhoto} title={k.removePhoto} onClick={() => setPhotos((ps) => ps.filter((p) => p.owner !== sid))}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+        </section>
       )}
-      {phase === "summary" && (
-        <StepNav onBack={() => setPhase("assign")} onNext={() => void start()} nextLabel={k.start} fire loading={busy} nextDisabled={byStudent.size === 0} />
-      )}
-      {phase === "upload" && photos.length === 0 && (
-        <div className="mt-4 flex justify-center">
-          <Button variant="ghost" icon={<ArrowLeft className="size-4" />} onClick={() => nav(listPath(task))}>{k.toList}</Button>
+
+      <Dialog open={picking && !!cur} onOpenChange={(v) => { setPicking(v); if (!v) setEditIdx(null); }} size="sm" title={k.pickStudent} description={k.nextPhotoBody(left)}>
+        <div className="pb-4">
+          {students ? <StudentPicker students={free} photos={photos} value={cur?.owner ?? null} onPick={pick} /> : <Skeleton className="h-80" />}
         </div>
+      </Dialog>
+
+      {assigned > 0 ? (
+        <StepNav onNext={() => void start()} nextLabel={k.startN(assigned)} fire loading={busy} hint={k.photosCount(assigned, byStudent.size)} />
+      ) : (
+        photos.length === 0 && (
+          <div className="mt-4 flex justify-center">
+            <Button variant="ghost" icon={<ArrowLeft className="size-4" />} onClick={() => nav(listPath(task))}>{k.toList}</Button>
+          </div>
+        )
       )}
     </Page>
   );

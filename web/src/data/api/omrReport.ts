@@ -10,10 +10,14 @@ export type ReportRow = { label: string; correct: number; total: number };
 export type ReportInput = {
   chat_id: number;
   title: string;
+  /** test — "savol", control (yozma ish / uy vazifasi) — "misol" */
+  kind?: "test" | "control";
   total_q: number;
   checked: number;
   class_size?: number | null;
   scores: number[];
+  /** baholar (2–5), taqsimot uchun */
+  grades?: number[];
   hard: [number, number][];
   rows?: ReportRow[] | null;
 };
