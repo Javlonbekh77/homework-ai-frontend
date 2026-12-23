@@ -1,6 +1,6 @@
 # SmartCheck: ma'lumotlar bazasi rejasi (Firestore + Cloudflare R2)
 
-*2026-12-23. Holat: tadqiqot va reja; kod hali yozilmagan.*
+*2026-12-23. Holat: 1-bosqich kodi yozildi va lokal emulyatorda tekshirildi; haqiqiy Firebase/R2 kalitlari kutilmoqda.*
 
 ## Hozirgi holat
 
@@ -72,6 +72,38 @@ farzandini ko'radi. Qoidalar Firebase emulyatorida testlar bilan tekshiriladi.
 4. Ko'rsatishda backend 10 daqiqalik GET havola beradi.
 
 Backend uchun `boto3` (S3-mos API) kerak bo'ladi — Apache-2.0 litsenziya, ruxsat etilgan.
+
+## 1-bosqich: nima qilindi (emulyatorda)
+
+- **Sayt** `VITE_DATA=firebase` bilan haqiqiy bazada ishlaydi (`web/src/data/cloud/`), bo'lmasa avvalgidek mock.
+  Ulangan: kirish, rol tanlash, sinf yaratish, sinfga kod bilan qo'shilish, vazifa berish, rasm bilan topshirish,
+  natija, o'qituvchi bahosi, bildirishnomalar, ota-onani kod bilan bog'lash. Qolganlari hozircha mock'dan.
+- **Rasmlar** brauzerda WebP'ga siqiladi (1600 px, ~200 KB) va R2'ga imzolangan havola bilan to'g'ridan-to'g'ri yuklanadi.
+- **Backend** `backend/app/cloud/` (omr_server ichida, `/api/cloud/*`): Telegram → Firebase token, rol, sinf,
+  qo'shilish, ota-ona, R2 havolalari. Mavjud auth/bot kodi o'zgarmadi.
+- **AI worker** (`app/cloud/worker.py`, `CLOUD_WORKER=1`): o'qituvchi kompyuterida topshirilgan ishlarni R2'dan o'qib,
+  lokal Qwen bilan tekshiradi va bahoni yozadi. Rasm tashqi AI'ga chiqmaydi.
+- **Xavfsizlik qoidalari** `firebase/firestore.rules` + testlar (`cd firebase && npm test`).
+  Javob kaliti alohida hujjatda — o'quvchi ko'rmaydi.
+
+### Lokal ishga tushirish (kalitsiz)
+
+```
+firebase/dev.sh emulators   # Firebase emulyatori (Java 21 kerak), panel: http://127.0.0.1:4000
+firebase/dev.sh s3          # R2 o'rnida moto S3
+firebase/dev.sh api         # cloud API + worker, :8100
+firebase/dev.sh web         # sayt, http://localhost:5174
+```
+
+### Haqiqiyga o'tish uchun kerak (siz)
+
+1. Firebase loyihasi (Spark) → Firestore (eur3 yoki europe-west) → Authentication'ni yoqing.
+   Service account kalitini base64 qilib `FIREBASE_SERVICE_ACCOUNT_BASE64` ga (Render env).
+   `firebase deploy --only firestore` bilan qoidalar va indekslar yuklanadi.
+2. Cloudflare R2 bucket (`smartcheck-pages`), API token (faqat shu bucket, Object Read & Write),
+   CORS: sayt domenidan `PUT, GET`, sarlavha `Content-Type`. Lifecycle: `u/` → 120 kun.
+3. BotFather → `/setdomain` → sayt domeni (Telegram Login Widget uchun).
+4. Env nomlari: `backend/cloud.env.example`, `web/cloud.env.example`.
 
 ## Bosqichlar
 

@@ -128,6 +128,11 @@ def check_lines(lines: list[str]) -> list[dict]:
     chain: set | None = None  # joriy masalaning to'g'ri yechimlari (boshlang'ich tenglamadan)
     for text in lines:
         row = {"text": text, "kind": "text", "ok": None, "note": None}
+        lab = _INLINE.match(text)
+        if lab:  # "1) 1/2+1/3=5/6": raqam — yangi masala, hisob esa qatorning qolgan qismida
+            row["label"] = lab.group(1)
+            chain = None
+            text = text[lab.end():]
         eq = _parse_eq(text)
         if eq is not None:
             x, sol = eq
@@ -155,6 +160,8 @@ def check_lines(lines: list[str]) -> list[dict]:
 # ------------------------------------------------------------------ masalalar bo'yicha tahlil
 
 _LABEL = re.compile(r"^\s*\(?(\d{1,2})\s*[).|\]]?\s*$")  # alohida turgan savol raqami: "4", "5)", "(6)"
+# qator boshidagi savol raqami: "1) 1/2+1/3", "(2) x+3=5", "3. 2+2=4" ("2.5+1" — raqam emas)
+_INLINE = re.compile(r"^\s*\(?(\d{1,2})(?:\)\s*|\.\s+)(?=\S)")
 
 
 def group_problems(rows: list[dict]) -> list[dict]:
@@ -167,6 +174,10 @@ def group_problems(rows: list[dict]) -> list[dict]:
         m = _LABEL.match(r["text"])
         if m and r["kind"] == "text":
             cur = {"number": m.group(1), "rows": []}
+            problems.append(cur)
+            continue
+        if r.get("label"):
+            cur = {"number": r["label"], "rows": [i]}
             problems.append(cur)
             continue
         # javob ("x = ...") bilan yopilgan masaladan keyingi qator — yangi masala

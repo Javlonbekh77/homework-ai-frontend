@@ -140,6 +140,12 @@ export interface Api {
   // ota-ona
   getParentChildren(): Promise<ParentChild[]>;
   linkChild(code: string): Promise<{ ok: true }>;
+  /** o'quvchining ota-onasi uchun bog'lash kodi */
+  getParentCode(): Promise<string>;
+
+  // sinfga qo'shilish (o'quvchi)
+  lookupClass(code: string): Promise<{ class_id: ID; class_name: string; teacher_name: string }>;
+  joinClass(code: string): Promise<{ class_id: ID; class_name: string; teacher_name: string }>;
 
   // bildirishnomalar
   getNotifications(role: Role): Promise<AppNotification[]>;

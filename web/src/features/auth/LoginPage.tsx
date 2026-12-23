@@ -10,8 +10,14 @@ import { Page } from "@/design/motion";
 import { useUi } from "@/app/store";
 import { toast } from "@/design/ui/Toast";
 import { t } from "@/i18n";
+import { CLOUD } from "@/data/cloud/config";
+import CloudLogin from "./CloudLogin";
 
 export default function LoginPage() {
+  return CLOUD ? <CloudLogin /> : <DemoLogin />;
+}
+
+function DemoLogin() {
   const nav = useNavigate();
   const signIn = useUi((s) => s.signIn);
   const [mode, setMode] = useState<"choose" | "phone" | "code">("choose");

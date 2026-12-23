@@ -9,6 +9,7 @@ import { toast } from "@/design/ui/Toast";
 import { api } from "@/data/api";
 import { useUi } from "@/app/store";
 import { t } from "@/i18n";
+import { CLOUD } from "@/data/cloud/config";
 
 export default function ParentLinkPage() {
   const nav = useNavigate();
@@ -18,7 +19,7 @@ export default function ParentLinkPage() {
   const o = t.onboarding;
   const go = () => {
     ui.setRole("parent");
-    ui.signIn();
+    if (!CLOUD) ui.signIn();
     nav("/parent");
   };
   return (
@@ -29,8 +30,14 @@ export default function ParentLinkPage() {
           onSubmit={async (e) => {
             e.preventDefault();
             setLoading(true);
-            await api.linkChild(code);
-            setLoading(false);
+            try {
+              await api.linkChild(code);
+            } catch (err) {
+              toast.error((err as Error).message);
+              return;
+            } finally {
+              setLoading(false);
+            }
             toast.success(o.connected);
             go();
           }}
@@ -40,8 +47,8 @@ export default function ParentLinkPage() {
             <h1 className="mt-4 font-display text-2xl font-bold">{o.parentTitle}</h1>
             <p className="mt-1.5 text-muted">{o.parentBody}</p>
           </div>
-          <Input className="mt-6 [&_input]:text-center [&_input]:font-display [&_input]:text-xl [&_input]:tracking-[0.4em]" label={o.parentCode} inputMode="numeric" maxLength={6} placeholder="482 915" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-          <Button type="submit" block size="lg" className="mt-4" loading={loading} disabled={code.length < 6}>
+          <Input className="mt-6 [&_input]:text-center [&_input]:font-display [&_input]:text-xl [&_input]:tracking-[0.4em]" label={o.parentCode} autoCapitalize="characters" maxLength={9} placeholder="K7MX-42PQ" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} />
+          <Button type="submit" block size="lg" className="mt-4" loading={loading} disabled={code.replace(/-/g, "").length < 8}>
             {o.connect}
           </Button>
           <Button block variant="ghost" className="mt-2" onClick={go}>

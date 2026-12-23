@@ -1,3 +1,4 @@
+import { CLOUD } from "@/data/cloud/config";
 /**
  * Barcha interfeys matnlari shu yerda. Rus tilini qoʻshish uchun ru.ts yaratib,
  * `satisfies Dict` bilan shu tuzilmani takrorlash kifoya.
@@ -1271,7 +1272,9 @@ export const uz = {
       title: "Nazorat ishini tekshirish",
       subtitle: "Yechim yozilgan daftar sahifasini suratga oling: AI yozuvni oʻqiydi, hisob va tenglamalarni kod tekshiradi",
       hint: "Sahifa toʻliq, yorugʻ va tiniq tushsin. Bir sahifani oʻqish 10–60 soniya oladi.",
-      privacy: "Rasm faqat sizning kompyuteringizdagi lokal AI'ga boradi (internetga chiqmaydi).",
+      privacy: CLOUD
+        ? "Rasm himoyalangan omborda saqlanadi; uni faqat siz, oʻqituvchingiz va ota-onangiz koʻradi. Tekshiruvni oʻqituvchi kompyuteridagi lokal AI qiladi."
+        : "Rasm faqat sizning kompyuteringizdagi lokal AI'ga boradi (internetga chiqmaydi).",
       shoot: "Suratga olish",
       gallery: "Galereyadan tanlash",
       newPhoto: "Yangi rasm",

@@ -179,6 +179,8 @@ export interface Submission {
   submitted_at: ISODate;
   late: boolean; // web
   image_seed: number; // web: SVG daftar generatori uchun
+  /** haqiqiy daftar sahifalari (bulut rejimi: R2'dan 10 daqiqalik havolalar) */
+  page_urls?: string[];
 }
 
 /** backend: homework-reviews/uncertain */

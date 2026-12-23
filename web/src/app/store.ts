@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Role, TeacherPlanId, StudentPlanId } from "@/data/types";
+import { CLOUD } from "@/data/cloud/config";
+import { cloudSignOut } from "@/data/cloud/session";
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -54,7 +56,10 @@ export const useUi = create<UiState>()(
       setTheme: (theme) => set({ theme }),
       setRole: (role) => set({ role }),
       signIn: () => set({ signedIn: true }),
-      signOut: () => set({ signedIn: false }),
+      signOut: () => {
+        set({ signedIn: false });
+        if (CLOUD) void cloudSignOut();
+      },
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setSound: (sound) => set({ sound }),
       setTeacherPlan: (teacherPlan) => set({ teacherPlan }),

@@ -12,6 +12,7 @@ import { SkeletonPage } from "@/design/ui/Skeleton";
 import { ErrorState } from "@/design/EmptyState";
 import { NotebookSvg, notebookLines } from "@/design/Notebook";
 import { Uchqun } from "@/design/Uchqun";
+import { PagePhotos } from "@/design/PagePhotos";
 import { Page } from "@/design/motion";
 import { celebrate } from "@/design/confetti";
 import { cn } from "@/design/ui/cn";
@@ -40,6 +41,28 @@ export default function ResultPage() {
 
   if (isLoading) return <SkeletonPage />;
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />;
+
+  // bulut rejimi: ish yuborildi, o'qituvchi (yoki AI) hali baholamagan
+  if (data.status === "submitted" || data.status === "checking") {
+    return (
+      <Page className="mx-auto max-w-2xl space-y-5">
+        <Link to="/student/tasks" className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-[10px] px-2 text-sm font-semibold text-muted hover:text-text">
+          <ChevronLeft className="size-4" /> {r.back}
+        </Link>
+        <Card className="flex flex-col items-center p-6 text-center">
+          <Uchqun mood="thinking" size={88} />
+          <h1 className="mt-3 font-display text-2xl font-bold">Ishingiz yuborildi</h1>
+          <p className="mt-1.5 text-muted">{data.homework_title}. Baholangach shu yerda ko'rinadi va xabar keladi.</p>
+        </Card>
+        {!!data.page_urls?.length && (
+          <Card className="overflow-hidden">
+            <p className="border-b border-border px-5 py-3 font-display font-semibold">{r.notebook}</p>
+            <PagePhotos urls={data.page_urls} />
+          </Card>
+        )}
+      </Page>
+    );
+  }
 
   const score = data.score ?? 0;
   const firstErr = data.problems.findIndex((p) => p.status === "incorrect");
@@ -112,7 +135,11 @@ export default function ResultPage() {
       <div className="grid gap-5 md:grid-cols-[1fr_1.1fr]">
         <Card className="overflow-hidden">
           <p className="border-b border-border px-5 py-3 font-display font-semibold">{r.notebook}</p>
-          <NotebookSvg lines={notebookLines(data.problems)} seed={data.image_seed} firstErrorIndex={firstErr >= 0 ? firstErr : undefined} title={data.homework_title.split(":")[0]} className="h-auto w-full" />
+          {data.page_urls?.length ? (
+            <PagePhotos urls={data.page_urls} />
+          ) : (
+            <NotebookSvg lines={notebookLines(data.problems)} seed={data.image_seed} firstErrorIndex={firstErr >= 0 ? firstErr : undefined} title={data.homework_title.split(":")[0]} className="h-auto w-full" />
+          )}
         </Card>
         <Card className="p-5">
           <p className="mb-3 font-display font-semibold">{r.problems}</p>

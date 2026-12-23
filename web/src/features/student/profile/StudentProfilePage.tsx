@@ -26,7 +26,6 @@ import { fmtScore, SectionTitle, shortDate } from "@/features/teacher/shared/bit
 import { t } from "@/i18n";
 
 const p = t.student.profile;
-const PARENT_CODE = "MDN-4821";
 
 export default function StudentProfilePage() {
   const nav = useNavigate();
@@ -34,6 +33,7 @@ export default function StudentProfilePage() {
   const ui = useUi();
   const { data, isLoading, isError, refetch } = useStudentHome();
   const { data: board } = useQuery({ queryKey: ["leaderboard"], queryFn: api.getLeaderboard });
+  const { data: PARENT_CODE = "…" } = useQuery({ queryKey: ["parentCode"], queryFn: api.getParentCode });
   const [badge, setBadge] = useState<BadgeDef | null>(null);
   const [logout, setLogout] = useState(false);
 

@@ -4,11 +4,16 @@ import { useUi } from "./store";
 import { Menu } from "@/design/ui/Menu";
 import { t } from "@/i18n";
 import type { Role } from "@/data/types";
+import { CLOUD } from "@/data/cloud/config";
 
 const homes: Record<Role, string> = { teacher: "/teacher", student: "/student", parent: "/parent" };
 
-/** Faqat demo uchun: bitta havola bilan barcha ekranlarni koʻrsatish */
-export function DemoSwitch({ compact }: { compact?: boolean }) {
+/** Faqat demo uchun: bitta havola bilan barcha ekranlarni koʻrsatish (haqiqiy bazada — yashirin) */
+export function DemoSwitch(props: { compact?: boolean }) {
+  return CLOUD ? null : <DemoMenu {...props} />;
+}
+
+function DemoMenu({ compact }: { compact?: boolean }) {
   const role = useUi((s) => s.role);
   const setRole = useUi((s) => s.setRole);
   const signIn = useUi((s) => s.signIn);

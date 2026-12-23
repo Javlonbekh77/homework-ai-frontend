@@ -15,7 +15,7 @@ import { ErrorState, EmptyState } from "@/design/EmptyState";
 import { Page, Stagger, StaggerItem } from "@/design/motion";
 import { cn } from "@/design/ui/cn";
 import { minutesAgo } from "@/features/notifications/NotificationBell";
-import { dayPart, daysUntil, fmtScore, longDate, SectionTitle } from "../shared/bits";
+import { dayPart, daysUntil, fmtScore, SectionTitle } from "../shared/bits";
 import type { ActivityItem } from "@/data/types";
 import { t } from "@/i18n";
 
@@ -53,9 +53,7 @@ export default function DashboardPage() {
       {/* Salomlashuv */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-muted">{longDate()}</p>
-          <h1 className="mt-1 font-display text-2xl font-bold md:text-[28px]">{d.greeting(dayPart(), "Dilnoza")}</h1>
-          <p className="mt-1.5 text-[15px] text-muted">{data.summary_line}</p>
+          <h1 className="font-display text-2xl font-bold md:text-[28px]">{d.greeting(dayPart(), data.teacher.full_name.split(" ")[0] || "Ustoz")}</h1>
         </div>
         <div className="hidden gap-2 md:flex">
           <Button variant="secondary" icon={<ClipboardCheck className="size-4" />} onClick={() => nav("/teacher/check/test")}>{d.quick.test}</Button>

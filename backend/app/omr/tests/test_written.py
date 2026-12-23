@@ -83,3 +83,13 @@ def test_unnumbered_equations_split_and_unsure_ai():
     assert res[2]["verdict"] == "unclear"  # AI "xato" desa-yu, sababi noaniq bo'lsa — o'qituvchi ko'rsin
     res = W.judge_problems(rows, groups, lambda p: {})
     assert res[2]["verdict"] == "unclear" and res[0]["verdict"] == "correct"
+
+
+def test_inline_labels_split_problems():
+    rows = W.check_lines(["1) 1/2+1/3=3/6+2/6=5/6", "2) 2/5+1/5=3/5", "3. 2.5+1=3.5", "(4) 7+1=9"])
+    assert [r.get("label") for r in rows] == ["1", "2", "3", "4"]
+    assert [r["ok"] for r in rows] == [True, True, True, False]
+    groups = W.group_problems(rows)
+    assert [(g["number"], g["rows"]) for g in groups] == [("1", [0]), ("2", [1]), ("3", [2]), ("4", [3])]
+    # o'nli son raqam deb olinmaydi
+    assert W.check_lines(["2.5+1=3.5"])[0].get("label") is None

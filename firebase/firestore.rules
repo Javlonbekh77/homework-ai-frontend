@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// SmartCheck: kim nimani ko'radi.
+//  - Rol (teacher | student | parent) Firebase token'idagi `role` da; uni faqat backend qo'yadi.
+//  - Sinf yaratish, sinfga qo'shilish, farzandni bog'lash, bildirishnomalar — faqat backend (admin SDK).
+//  - Javob kaliti alohida hujjatda (homeworks/{id}/private/key): o'quvchi ko'rmaydi.
+//  - Rasmlar bu yerda emas: R2'da; bu yerda faqat kalit (pages[].key) turadi.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function role() { return request.auth.token.get('role', ''); }
+    function me() { return get(/databases/$(database)/documents/users/$(uid())).data; }
+    function cls(cid) { return get(/databases/$(database)/documents/classes/$(cid)).data; }
+    function teaches(cid) { return signedIn() && role() == 'teacher' && cls(cid).teacher_id == uid(); }
+    function learns(cid) { return signedIn() && role() == 'student' && uid() in cls(cid).student_ids; }
+    function parentOf(sid) { return signedIn() && role() == 'parent' && sid in me().get('child_ids', []); }
+    function parentIn(cid) { return signedIn() && role() == 'parent' && me().get('child_ids', []).hasAny(cls(cid).student_ids); }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /users/{u} {
+      allow read: if signedIn() && uid() == u;
+      allow update: if signedIn() && uid() == u && onlyChanged(['full_name', 'avatar_color']);
+
+      match /notifications/{n} {
+        allow read: if signedIn() && uid() == u;
+        allow update: if signedIn() && uid() == u && onlyChanged(['read']);
+      }
+    }
+
+    match /classes/{cid} {
+      allow get: if signedIn() && (resource.data.teacher_id == uid()
+                                   || uid() in resource.data.student_ids
+                                   || (role() == 'parent' && me().get('child_ids', []).hasAny(resource.data.student_ids)));
+      // o'qituvchi o'z sinflari ro'yxati: where teacher_id == uid
+      allow list: if signedIn() && resource.data.teacher_id == uid();
+      allow update: if teaches(cid) && onlyChanged(['name', 'subject', 'grade']);
+
+      match /homeworks/{hid} {
+        allow read: if teaches(cid) || learns(cid) || parentIn(cid);
+        allow create: if teaches(cid) && request.resource.data.teacher_id == uid()
+                      && request.resource.data.class_id == cid
+                      && !('approved_answer_key' in request.resource.data);
+        allow update: if teaches(cid) && request.resource.data.teacher_id == uid()
+                      && !('approved_answer_key' in request.resource.data);
+        allow delete: if teaches(cid);
+
+        match /private/{doc} {
+          allow read, write: if teaches(cid);
+        }
+      }
+
+      // hujjat ID: {homework_id}_{student_uid} — bitta vazifaga bitta topshiriq
+      match /submissions/{sid} {
+        allow read: if teaches(cid)
+                    || (signedIn() && resource.data.student_id == uid())
+                    || parentOf(resource.data.student_id);
+        allow create: if learns(cid)
+                      && sid == request.resource.data.homework_id + '_' + uid()
+                      && request.resource.data.student_id == uid()
+                      && request.resource.data.class_id == cid
+                      && request.resource.data.status == 'submitted'
+                      && request.resource.data.student_name == me().full_name
+                      && exists(/databases/$(database)/documents/classes/$(cid)/homeworks/$(request.resource.data.homework_id))
+                      && request.resource.data.keys().hasOnly(['homework_id', 'homework_title', 'student_id', 'student_name',
+                                                               'class_id', 'status', 'pages', 'answers', 'submitted_at', 'late']);
+        // qayta topshirish: hali tekshirilmagan bo'lsa (AI urinishlari hisobini faqat o'chirish mumkin)
+        allow update: if learns(cid) && resource.data.student_id == uid()
+                      && resource.data.status == 'submitted'
+                      && request.resource.data.status == 'submitted'
+                      && onlyChanged(['pages', 'answers', 'submitted_at', 'late', 'ai_tries', 'ai_error'])
+                      && !('ai_tries' in request.resource.data) && !('ai_error' in request.resource.data);
+        // o'qituvchi bahoni tuzatadi
+        allow update: if teaches(cid)
+                      && onlyChanged(['score', 'status', 'problems', 'general_feedback', 'correct_count', 'incorrect_count',
+                                      'missing_count', 'uncertain_count', 'total_problems', 'checked_at']);
+      }
+    }
+
+    // qolgan hamma narsa yopiq (joinCodes, parentCodes va h.k. — faqat backend)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

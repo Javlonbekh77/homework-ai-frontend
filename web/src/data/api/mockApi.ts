@@ -556,6 +556,10 @@ export const mockApi: Api = {
     return delay({ session_id: s.id, reply }, 900, 1500);
   },
 
+  getParentCode: () => delay("K7MX-42PQ", 150, 300),
+  lookupClass: (code) => delay({ class_id: "c-8b", class_name: "8-B", teacher_name: code ? teacher.full_name : "" }, 600, 900),
+  joinClass: () => delay({ class_id: "c-8b", class_name: "8-B", teacher_name: teacher.full_name }, 600, 900),
+
   getParentChildren() {
     const madinaSubs = studentTasks();
     const second = students.find((s) => s.class_id === "c-7a" && s.status === "steady")!;

@@ -8,6 +8,7 @@ import { Badge } from "@/design/ui/Badge";
 import { Skeleton } from "@/design/ui/Skeleton";
 import { toast } from "@/design/ui/Toast";
 import { NotebookSvg, notebookLines } from "@/design/Notebook";
+import { PagePhotos } from "@/design/PagePhotos";
 import { cn } from "@/design/ui/cn";
 import type { ProblemStatus } from "@/data/types";
 import { dateTime } from "../shared/bits";
@@ -46,7 +47,11 @@ export function SubmissionDialog({ id, onOpenChange }: { id: string | null; onOp
       ) : (
         <div className="grid gap-5 pb-4 md:grid-cols-[1.1fr_1fr]">
           <div className="overflow-hidden rounded-[18px] border border-border shadow-soft">
-            <NotebookSvg lines={notebookLines(data.problems)} seed={data.image_seed} firstErrorIndex={firstErr >= 0 ? firstErr : undefined} title={data.homework_title.split(":")[0]} className="h-auto w-full" />
+            {data.page_urls?.length ? (
+              <PagePhotos urls={data.page_urls} />
+            ) : (
+              <NotebookSvg lines={notebookLines(data.problems)} seed={data.image_seed} firstErrorIndex={firstErr >= 0 ? firstErr : undefined} title={data.homework_title.split(":")[0]} className="h-auto w-full" />
+            )}
           </div>
           <div className="space-y-4">
             <div className="flex items-center justify-between rounded-[18px] bg-surface-2 p-4">
