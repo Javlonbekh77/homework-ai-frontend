@@ -1,4 +1,4 @@
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 
 /**
  * Recharts asosidagi grafiklar. Bu modul faqat LazyCharts orqali yuklanadi,
@@ -20,6 +20,21 @@ export function TopicBars({ data }: { data: { id: string; label: string; value: 
           ))}
         </Bar>
       </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function StatusDonut({ data }: { data: { id: string; label: string; value: number; color: string }[] }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <PieChart>
+        <RTooltip contentStyle={tooltipStyle} wrapperStyle={{ zIndex: 1 }} />
+        <Pie data={data.filter((d) => d.value > 0)} dataKey="value" nameKey="label" innerRadius="66%" outerRadius="100%" startAngle={90} endAngle={-270} stroke="var(--surface)" strokeWidth={2} animationDuration={900}>
+          {data.filter((d) => d.value > 0).map((d) => (
+            <Cell key={d.id} fill={d.color} />
+          ))}
+        </Pie>
+      </PieChart>
     </ResponsiveContainer>
   );
 }

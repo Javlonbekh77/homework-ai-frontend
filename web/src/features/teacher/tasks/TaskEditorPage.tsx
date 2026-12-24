@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { CheckCheck, ChevronLeft, FileText, Keyboard, NotebookPen, Plus, ScanLine, X } from "lucide-react";
+import { CheckCheck, ChevronLeft, FileText, Keyboard, NotebookPen, Plus, ScanLine, X, Sparkles } from "lucide-react";
 import { api } from "@/data/api";
 import { aiCheck } from "@/data/api/aiCheck";
 import { previewUrl, uploads } from "@/data/api/uploads";
@@ -85,6 +85,25 @@ function TypeStep({ d, set, editing }: { d: Draft; set: (p: Partial<Draft>) => v
   );
 }
 
+/** Manba oʻrniga: savollar bazasidan tuzish */
+function GenerateCard({ d }: { d: Draft }) {
+  const nav = useNavigate();
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.98 }}
+      onClick={() => nav(`/teacher/paper/new?kind=${d.kind}&format=${d.format}&class=${d.class_id}`)}
+      className="card flex w-full items-center gap-4 p-4 text-left hover:border-border-strong"
+    >
+      <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-primary-soft text-primary-ink"><Sparkles className="size-6" /></span>
+      <span>
+        <span className="block font-display text-lg font-semibold">{t.paper.short}</span>
+        <span className="text-sm text-muted">{t.paper.shortBody}</span>
+      </span>
+    </motion.button>
+  );
+}
+
 function SourceStep({ d, set, files, setFiles }: { d: Draft; set: (p: Partial<Draft>) => void; files: File[]; setFiles: (f: File[]) => void }) {
   const add = (fs: File[]) => {
     uploads.add(SRC, fs);
@@ -92,6 +111,7 @@ function SourceStep({ d, set, files, setFiles }: { d: Draft; set: (p: Partial<Dr
   };
   return (
     <div className="space-y-5">
+      <GenerateCard d={d} />
       <AiStatus />
       {d.format === "test" && (
         <div className="flex flex-wrap items-center gap-3">
@@ -271,7 +291,7 @@ export default function TaskEditorPage() {
       : {
           kind,
           format: (sp.get("format") as TaskFormat | null) ?? FORMATS[kind][0],
-          class_id: sp.get("class") ?? "c-8b",
+          class_id: sp.get("class") ?? "",
           title: "",
           which: "",
           problems: [],
@@ -280,6 +300,10 @@ export default function TaskEditorPage() {
         },
   );
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const { data: myClasses } = useClasses();
+  useEffect(() => {
+    if (!d.class_id && myClasses?.length) set({ class_id: myClasses[0].id });
+  });
   const [files, setFiles] = useState<File[]>(() => uploads.get(SRC));
   const [saved, setSaved] = useState<TeacherTask | null>(null);
   // tahrirlash: Turi → Tasdiqlash; yangi: Turi → Manba → AI tahlil → Tasdiqlash

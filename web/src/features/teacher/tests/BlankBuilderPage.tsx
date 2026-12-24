@@ -141,13 +141,16 @@ function Builder({ initial }: { initial: OmrTest | null }) {
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const { data: classes } = useClasses();
-  const [form, setForm] = useState<Form>(() => (initial ? { ...initial } : defaults(params.get("class") ?? "c-8b")));
+  const [form, setForm] = useState<Form>(() => (initial ? { ...initial } : defaults(params.get("class") ?? "")));
   const [variantTab, setVariantTab] = useState(0);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState<"save" | "pdf" | "print" | null>(null);
   const set = (p: Partial<Form>) => setForm((f) => ({ ...f, ...p }));
 
   const { data: students = [] } = useQuery({ queryKey: ["classStudents", form.class_id], queryFn: () => api.getClassStudents(form.class_id), enabled: !!form.class_id });
+  useEffect(() => {
+    if (!form.class_id && classes?.length) set({ class_id: classes[0].id });
+  });
   const cls = classes?.find((c) => c.id === form.class_id);
   const idFlag = form.id_mode === "shared" ? 1 : 0;
 

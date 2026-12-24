@@ -80,7 +80,9 @@ function Flow({ task }: { task: StudentTask }) {
   const qc = useQueryClient();
   const hw = task.homework;
   const problems = hw.approved_answer_key?.problems ?? [];
-  const [mode, setMode] = useState<Mode>(hw.kind === "test" ? "test" : "photo");
+  const [mode, setMode] = useState<Mode>(hw.kind === "test" || problems.some((p) => p.problem_text.includes("\nA) ")) ? "test" : "photo");
+  // savollardan tuzilgan test: matni va variantlari shu yerda oʻqiladi
+  const textOf = Object.fromEntries(problems.filter((p) => p.problem_text.includes("\nA) ")).map((p) => [p.problem_number, p.problem_text]));
   const [pages, setPages] = useState<{ name: string; file?: File }[]>([]);
   const [secs, setSecs] = useState(0);
   const files = pages.flatMap((p) => (p.file ? [p.file] : []));
@@ -166,7 +168,8 @@ function Flow({ task }: { task: StudentTask }) {
               <p className="mb-3 font-display font-semibold">{s.testTitle}</p>
               <ol className="grid gap-2 sm:grid-cols-2">
                 {(problems.length ? problems.map((p) => p.problem_number) : Array.from({ length: 10 }, (_, i) => String(i + 1))).map((n) => (
-                  <li key={n} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-1.5">
+                  <li key={n} className="flex flex-wrap items-center gap-x-3 rounded-[14px] bg-surface-2 px-3 py-1.5">
+                    {textOf[n] && <p className="w-full whitespace-pre-line py-1.5 text-[15px]"><MathText text={textOf[n]} /></p>}
                     <span className="w-9 font-display font-bold tnum">{n}.</span>
                     <div className="flex gap-1.5" role="radiogroup" aria-label={`${n}-savol`}>
                       {OPTIONS.map((o) => (
@@ -194,7 +197,7 @@ function Flow({ task }: { task: StudentTask }) {
               <ol className="space-y-3">
                 {problems.map((p) => (
                   <li key={p.problem_number} className="rounded-[14px] bg-surface-2 p-3">
-                    <p className="text-[15px]"><b className="mr-1.5 font-display text-primary-ink">{p.problem_number}.</b><MathText text={p.problem_text} /></p>
+                    <p className="whitespace-pre-line text-[15px]"><b className="mr-1.5 font-display text-primary-ink">{p.problem_number}.</b><MathText text={p.problem_text} /></p>
                     <input
                       aria-label={`${p.problem_number} ${s.answerPh}`}
                       placeholder={s.answerPh}

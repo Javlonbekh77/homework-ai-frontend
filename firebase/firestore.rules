@@ -1,30 +1,66 @@
 rules_version = '2';
 
 // SmartCheck: kim nimani ko'radi.
-//  - Rol (teacher | student | parent) Firebase token'idagi `role` da; uni faqat backend qo'yadi.
-//  - Sinf yaratish, sinfga qo'shilish, farzandni bog'lash, bildirishnomalar — faqat backend (admin SDK).
+//  - Rol (teacher | student | parent) users/{uid}.role da; foydalanuvchi uni bir marta tanlaydi, keyin o'zgarmaydi.
+//  - Sinfga qo'shilish va farzandni bog'lash faqat to'g'ri kod bilan. Kodlar ro'yxatini hech kim ololmaydi.
+//  - Bildirishnomalarni faqat server yozadi (admin SDK).
 //  - Javob kaliti alohida hujjatda (homeworks/{id}/private/key): o'quvchi ko'rmaydi.
-//  - Rasmlar bu yerda emas: R2'da; bu yerda faqat kalit (pages[].key) turadi.
+//  - Daftar rasmlari: submissions/{id}/pages/{n} (siqilgan, 900 KB gacha); topshiriqni ko'ra oladigan odam ko'radi.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
-    function role() { return request.auth.token.get('role', ''); }
     function me() { return get(/databases/$(database)/documents/users/$(uid())).data; }
+    function role() { return me().get('role', ''); }
     function cls(cid) { return get(/databases/$(database)/documents/classes/$(cid)).data; }
     function teaches(cid) { return signedIn() && role() == 'teacher' && cls(cid).teacher_id == uid(); }
     function learns(cid) { return signedIn() && role() == 'student' && uid() in cls(cid).student_ids; }
     function parentOf(sid) { return signedIn() && role() == 'parent' && sid in me().get('child_ids', []); }
     function parentIn(cid) { return signedIn() && role() == 'parent' && me().get('child_ids', []).hasAny(cls(cid).student_ids); }
+    function goodName(n) { return n is string && n.size() > 0 && n.size() <= 60; }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
     match /users/{u} {
-      allow read: if signedIn() && uid() == u;
-      allow update: if signedIn() && uid() == u && onlyChanged(['full_name', 'avatar_color']);
+      allow get: if signedIn() && (uid() == u || parentOf(u));
+      // ro'yxatdan o'tish: rolsiz, sinfsiz, farzandsiz profil
+      allow create: if signedIn() && uid() == u
+                    && request.resource.data.keys().hasOnly(['full_name', 'role', 'class_ids', 'child_ids', 'avatar_color', 'created_at'])
+                    && goodName(request.resource.data.full_name)
+                    && request.resource.data.role == null
+                    && request.resource.data.class_ids == [] && request.resource.data.child_ids == [];
+      allow update: if signedIn() && uid() == u && onlyChanged(['full_name', 'avatar_color'])
+                    && goodName(request.resource.data.full_name);
+      // rol bir marta; o'quvchi shu yozuvning o'zida ota-ona kodini ham oladi
+      allow update: if signedIn() && uid() == u && resource.data.role == null
+                    && ((request.resource.data.role in ['teacher', 'parent'] && onlyChanged(['role']))
+                        || (request.resource.data.role == 'student' && onlyChanged(['role', 'parent_code'])
+                            && getAfter(/databases/$(database)/documents/parentCodes/$(request.resource.data.parent_code)).data.student_id == uid()));
+      // sinfga qo'shilganini yozish: sinf hujjatida ham shu yozuvda qo'shilgan bo'lishi shart
+      allow update: if signedIn() && uid() == u && resource.data.role == 'student' && onlyChanged(['class_ids'])
+                    && request.resource.data.class_ids.size() == resource.data.class_ids.size() + 1
+                    && request.resource.data.class_ids.hasAll(resource.data.class_ids)
+                    && uid() in getAfter(/databases/$(database)/documents/classes/$(request.resource.data.class_ids[resource.data.class_ids.size()])).data.student_ids;
+      // farzandni bog'lash: link_code — farzandning kodi
+      allow update: if signedIn() && uid() == u && resource.data.role == 'parent' && onlyChanged(['child_ids', 'link_code'])
+                    && request.resource.data.child_ids.size() <= 10
+                    && request.resource.data.child_ids == resource.data.child_ids.concat(
+                         [get(/databases/$(database)/documents/parentCodes/$(request.resource.data.link_code)).data.student_id]);
 
       match /notifications/{n} {
         allow read: if signedIn() && uid() == u;
         allow update: if signedIn() && uid() == u && onlyChanged(['read']);
+        // o'qituvchi faqat o'z sinfidagi o'quvchiga xabar yozadi
+        allow create: if signedIn() && u in cls(request.resource.data.class_id).student_ids && teaches(request.resource.data.class_id)
+                      && request.resource.data.keys().hasOnly(['class_id', 'role', 'kind', 'title', 'body', 'at', 'read', 'href'])
+                      && request.resource.data.role == 'student' && request.resource.data.read == false
+                      && request.resource.data.title.size() <= 120 && request.resource.data.body.size() <= 300
+                      && request.resource.data.href.matches('/student/.*');
+      }
+      // shaxsiy saqlov: vazifa qoralamalari, test blanklari, saqlangan savollar, repetitor darslari
+      match /store/{d} {
+        allow read, delete: if signedIn() && uid() == u;
+        allow create, update: if signedIn() && uid() == u && request.resource.data.keys().hasOnly(['json', 'at'])
+                              && request.resource.data.json is string;
       }
     }
 
@@ -35,6 +71,47 @@ service cloud.firestore {
       // o'qituvchi o'z sinflari ro'yxati: where teacher_id == uid
       allow list: if signedIn() && resource.data.teacher_id == uid();
       allow update: if teaches(cid) && onlyChanged(['name', 'subject', 'grade']);
+      // o'qituvchi hisobi yo'q o'quvchini ismi bilan qo'shadi (ID "m_…"), bir xil ikkitasini birlashtiradi va qaytarib ajratadi.
+      // Haqiqiy hisobni o'zi qo'sha olmaydi: u faqat sinf kodi bilan keladi.
+      function added() { return request.resource.data.student_ids.removeAll(resource.data.student_ids); }
+      function removed() { return resource.data.student_ids.removeAll(request.resource.data.student_ids); }
+      function names() { return request.resource.data.students.diff(resource.data.students); }
+      function mergedNow() { return request.resource.data.get('merged', {}); }
+      function mergedWas() { return resource.data.get('merged', {}); }
+      allow update: if teaches(cid) && onlyChanged(['student_ids', 'students'])
+                    && removed().size() == 0 && added().size() > 0 && request.resource.data.student_ids.size() <= 200
+                    && added().join(',').matches('m_[0-9A-Z]{10}(,m_[0-9A-Z]{10})*')
+                    && names().affectedKeys() == added().toSet() && names().addedKeys() == added().toSet();
+      allow update: if teaches(cid) && onlyChanged(['student_ids', 'students', 'merged'])
+                    && added().size() == 0 && removed().size() == 1
+                    && names().affectedKeys() == removed().toSet() && names().removedKeys() == removed().toSet()
+                    && mergedNow().diff(mergedWas()).affectedKeys() == removed().toSet()
+                    && mergedNow()[removed()[0]].into in request.resource.data.student_ids;
+      allow update: if teaches(cid) && onlyChanged(['student_ids', 'students', 'merged'])
+                    && removed().size() == 0 && added().size() == 1 && added()[0] in mergedWas()
+                    && names().affectedKeys() == added().toSet()
+                    && mergedNow().diff(mergedWas()).removedKeys() == added().toSet()
+                    && mergedNow().diff(mergedWas()).affectedKeys() == added().toSet();
+      allow create: if signedIn() && role() == 'teacher' && request.resource.data.teacher_id == uid()
+                    && request.resource.data.teacher_name == me().full_name
+                    && request.resource.data.student_ids == [] && request.resource.data.students == {}
+                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+                    && request.resource.data.keys().hasOnly(['name', 'subject', 'grade', 'teacher_id', 'teacher_name', 'join_code',
+                                                             'student_ids', 'students', 'created_at'])
+                    && getAfter(/databases/$(database)/documents/joinCodes/$(request.resource.data.join_code)).data.class_id == cid;
+      // o'quvchi faqat o'zini, faqat sinf kodi bilan (joins/{uid}.code) qo'shadi
+      allow update: if signedIn() && role() == 'student' && onlyChanged(['student_ids', 'students'])
+                    && !(uid() in resource.data.student_ids)
+                    && request.resource.data.student_ids == resource.data.student_ids.concat([uid()])
+                    && request.resource.data.students.diff(resource.data.students).affectedKeys().hasOnly([uid()])
+                    && request.resource.data.students[uid()] == me().full_name
+                    && getAfter(/databases/$(database)/documents/classes/$(cid)/joins/$(uid())).data.code == resource.data.join_code;
+
+      match /joins/{u} {
+        allow create, update: if signedIn() && uid() == u && role() == 'student'
+                              && request.resource.data.keys().hasOnly(['code', 'at'])
+                              && request.resource.data.code == cls(cid).join_code;
+      }
 
       match /homeworks/{hid} {
         allow read: if teaches(cid) || learns(cid) || parentIn(cid);
@@ -70,14 +147,59 @@ service cloud.firestore {
                       && request.resource.data.status == 'submitted'
                       && onlyChanged(['pages', 'answers', 'submitted_at', 'late', 'ai_tries', 'ai_error'])
                       && !('ai_tries' in request.resource.data) && !('ai_error' in request.resource.data);
+        // o'qituvchi o'zi suratga olib, AI tekshirgan ish: natija o'quvchi nomiga yoziladi
+        allow create: if teaches(cid) && request.resource.data.student_id in cls(cid).student_ids
+                      && sid == request.resource.data.homework_id + '_' + request.resource.data.student_id
+                      && request.resource.data.class_id == cid
+                      && request.resource.data.student_name == cls(cid).students[request.resource.data.student_id]
+                      && request.resource.data.status in ['checked', 'needs_review'] && !('merged_from' in request.resource.data);
+        // birlashtirish: chiqarilgan o'quvchining ishi qolgan o'quvchi nomiga ko'chiriladi (asli joyida qoladi)
+        allow create: if teaches(cid) && request.resource.data.student_id in cls(cid).student_ids
+                      && request.resource.data.merged_from in cls(cid).student_ids
+                      && request.resource.data.class_id == cid
+                      && request.resource.data.student_name == cls(cid).students[request.resource.data.student_id]
+                      && request.resource.data.status in ['submitted', 'checked', 'needs_review'];
+        allow delete: if teaches(cid) && resource.data.get('merged_from', '') != '';
         // o'qituvchi bahoni tuzatadi
         allow update: if teaches(cid)
                       && onlyChanged(['score', 'status', 'problems', 'general_feedback', 'correct_count', 'incorrect_count',
                                       'missing_count', 'uncertain_count', 'total_problems', 'checked_at']);
+
+        function sub() { return get(/databases/$(database)/documents/classes/$(cid)/submissions/$(sid)).data; }
+        function subAfter() { return getAfter(/databases/$(database)/documents/classes/$(cid)/submissions/$(sid)).data; }
+        match /pages/{n} {
+          allow read: if teaches(cid) || (signedIn() && sub().student_id == uid()) || parentOf(sub().student_id);
+          allow create, update: if signedIn() && subAfter().student_id == uid() && subAfter().status == 'submitted'
+                                && n in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+                                && request.resource.data.keys().hasOnly(['data', 'type'])
+                                && request.resource.data.type in ['image/webp', 'image/jpeg']
+                                && request.resource.data.data is bytes && request.resource.data.data.size() <= 921600;
+          allow create, update: if teaches(cid) && subAfter().get('merged_from', '') != ''
+                                && request.resource.data.keys().hasOnly(['data', 'type'])
+                                && request.resource.data.type in ['image/webp', 'image/jpeg']
+                                && request.resource.data.data is bytes && request.resource.data.data.size() <= 921600;
+          allow delete: if teaches(cid) && sub().get('merged_from', '') != '';
+        }
       }
     }
 
-    // qolgan hamma narsa yopiq (joinCodes, parentCodes va h.k. — faqat backend)
+    // kodlar: kodni bilgan odam bittasini ochadi (get), ro'yxat (list) yopiq; o'zgarmaydi
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && role() == 'teacher'
+                    && request.resource.data.keys().hasOnly(['class_id', 'class_name', 'teacher_name'])
+                    && getAfter(/databases/$(database)/documents/classes/$(request.resource.data.class_id)).data.teacher_id == uid()
+                    && getAfter(/databases/$(database)/documents/classes/$(request.resource.data.class_id)).data.join_code == code
+                    && request.resource.data.teacher_name == me().full_name;
+    }
+    match /parentCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['student_id'])
+                    && request.resource.data.student_id == uid() && code.size() >= 9
+                    && getAfter(/databases/$(database)/documents/users/$(uid())).data.parent_code == code;
+    }
+
+    // qolgan hamma narsa yopiq
     match /{document=**} {
       allow read, write: if false;
     }

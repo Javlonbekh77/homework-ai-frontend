@@ -23,6 +23,8 @@ import { money, studentPlans } from "@/features/billing/plans";
 import { minutesAgo } from "@/features/notifications/NotificationBell";
 import { dateTime, fmtScore, SectionTitle } from "@/features/teacher/shared/bits";
 import { Countdown } from "@/features/student/shared";
+import { useSession } from "@/data/cloud/session";
+import { DEMO } from "@/data/demo";
 import { t } from "@/i18n";
 
 const p = t.parent;
@@ -35,6 +37,7 @@ export default function ParentPage() {
   const [pay, setPay] = useState(false);
   const [paidIds, setPaidIds] = useState<string[]>([]);
   const [reply, setReply] = useState("");
+  const myName = useSession((s) => s.name).split(" ")[0];
   const tg = useUi((s) => s.pushPrefs.telegram ?? true);
   const setPref = useUi((s) => s.setPushPref);
 
@@ -54,7 +57,7 @@ export default function ParentPage() {
         <div className="flex min-w-[240px] flex-1 items-center gap-3">
           <Uchqun mood="happy" size={56} />
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold md:text-2xl">{p.greeting("Gulnora opa")}</h1>
+            <h1 className="font-display text-xl font-bold md:text-2xl">{p.greeting(DEMO ? "Gulnora opa" : myName)}</h1>
             <p className="text-sm text-muted md:text-base">{p.subtitle}</p>
           </div>
         </div>
@@ -151,7 +154,8 @@ export default function ParentPage() {
                 ))}
               </ul>
             )}
-            <form
+            {/* javob yuborish hali bazaga ulanmagan: haqiqiy hisobda koʻrsatilmaydi */}
+            {DEMO && <form
               className="mt-3 flex items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -162,7 +166,7 @@ export default function ParentPage() {
             >
               <input aria-label={p.replyPh} placeholder={p.replyPh} value={reply} onChange={(e) => setReply(e.target.value)} className="h-11 min-w-0 flex-1 rounded-[14px] border border-border bg-surface px-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" />
               <Button type="submit" size="icon" aria-label={p.reply} disabled={!reply.trim()}><MessageSquare className="size-5" /></Button>
-            </form>
+            </form>}
           </Card>
         </div>
 

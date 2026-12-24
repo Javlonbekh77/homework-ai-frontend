@@ -12,6 +12,7 @@ import json
 import os
 import time
 import urllib.request
+from datetime import datetime, timezone
 
 import pytest
 
@@ -186,7 +187,20 @@ def test_worker_checks_submission(client):
     assert notes and notes[0]["href"] == f"/student/results/{cid}~{hid}_{uid}"
     assert worker.run_once(fake) == 0  # qayta tekshirilmaydi
 
-    # AI xatosi: qaytadan "submitted", 3 urinishdan keyin to'xtaydi
+    # rasm Firestore'da (pages/N): serversiz sayt shunday yuklaydi
+    ref1 = db.document(f"classes/{cid}/submissions/hw3_{uid}")
+    ref1.set({"homework_id": hid, "student_id": uid, "status": "submitted", "pages": [{"key": "fs:0"}]})
+    ref1.collection("pages").document("0").set({"type": "image/webp", "data": b"fs-bytes"})
+    assert worker.run_once(fake) == 1 and seen["raw"] == b"fs-bytes"
+
+    # kompyuter tekshiruv o'rtasida o'chgan: ish navbatga qaytadi
+    ref1.update({"status": "checking", "ai_tries": 1, "checking_at": datetime.now(timezone.utc)})
+    assert worker.release_stuck(15) == 0
+    assert worker.release_stuck(0) == 1
+    assert ref1.get().to_dict()["status"] == "submitted" and ref1.get().to_dict()["ai_tries"] == 0
+    assert worker.run_once(fake) == 1
+
+    # AI xatosi: qaytadan "submitted", 3 urinishdan keyin o'qituvchiga qoladi
     ref2 = db.document(f"classes/{cid}/submissions/hw2_{uid}")
     ref2.set({"homework_id": "hw2", "student_id": uid, "status": "submitted", "pages": [{"key": key}]})
 
@@ -196,5 +210,25 @@ def test_worker_checks_submission(client):
     for _ in range(4):
         worker.run_once(boom)
     d2 = ref2.get().to_dict()
-    assert d2["status"] == "submitted" and d2["ai_tries"] == 3 and d2["ai_error"] == "ConnectionError"
+    assert d2["status"] == "needs_review" and d2["ai_tries"] == 3 and d2["ai_error"] == "ConnectionError"
     assert worker.pending() == []
+
+
+@emulator
+def test_email_profile(client):
+    """Email bilan ochilgan hisob: profil bir marta yaratiladi, ism keyin so'rov bilan almashmaydi."""
+    mail = f"sinov-{time.time_ns()}@example.com"
+    host = os.environ["FIREBASE_AUTH_EMULATOR_HOST"]
+    req = urllib.request.Request(
+        f"http://{host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo",
+        data=json.dumps({"email": mail, "password": "sinov-parol-77", "returnSecureToken": True}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    h = {"Authorization": f"Bearer {json.loads(urllib.request.urlopen(req).read())['idToken']}"}
+    assert client.post("/api/cloud/me/profile", json={"full_name": "Ali"}).status_code == 401
+    assert client.post("/api/cloud/me/role", json={"role": "student"}, headers=h).status_code == 404  # profil hali yo'q
+    first = client.post("/api/cloud/me/profile", json={"full_name": " Ali Valiyev "}, headers=h).json()
+    assert first == {"role": None, "full_name": "Ali Valiyev"}
+    assert client.post("/api/cloud/me/role", json={"role": "student"}, headers=h).status_code == 200
+    again = client.post("/api/cloud/me/profile", json={"full_name": "Boshqa Ism"}, headers=h).json()
+    assert again == {"role": "student", "full_name": "Ali Valiyev"}

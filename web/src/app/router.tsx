@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import type { Role } from "@/data/types";
 import { api } from "@/data/api";
 import { qk } from "@/data/hooks";
+import { CLOUD } from "@/data/cloud/config";
 import { queryClient } from "./queryClient";
 
 /** Sahifa kodi yuklanayotganda maʼlumotni ham parallel soʻray boshlaymiz (LCP tezroq) */
@@ -13,8 +14,7 @@ const prefetch = (key: readonly unknown[], fn: () => Promise<unknown>) => () => 
   void queryClient.prefetchQuery({ queryKey: key, queryFn: fn });
   return null;
 };
-import { useUi } from "./store";
-import { ParentLayout, StudentLayout, TeacherLayout } from "./layout/RoleLayouts";
+import { Gate, ParentLayout, RoleHome, StudentLayout, TeacherLayout } from "./layout/RoleLayouts";
 
 /** Sahifalar lazy-load qilinadi */
 function L(load: () => Promise<{ default: ComponentType }>) {
@@ -25,6 +25,9 @@ function L(load: () => Promise<{ default: ComponentType }>) {
     </Suspense>
   );
 }
+
+/** Kirgandan keyingina ochiladigan sahifa */
+const G = (load: () => Promise<{ default: ComponentType }>, role?: Role) => <Gate role={role}>{L(load)}</Gate>;
 
 function RouteError() {
   const err = useRouteError();
@@ -44,12 +47,6 @@ function NotFound() {
   );
 }
 
-function RootRedirect() {
-  const { signedIn, role } = useUi.getState();
-  if (!signedIn) return <Navigate to="/welcome" replace />;
-  return <Navigate to={`/${role}`} replace />;
-}
-
 const NotificationsPage = lazy(() => import("@/features/notifications/NotificationsPage"));
 function RoleNotifications({ role }: { role: Role }) {
   return (
@@ -64,22 +61,23 @@ export const router = createBrowserRouter([
     element: <Outlet />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <RootRedirect /> },
-      { path: "design", element: L(() => import("@/features/design/DesignPage")) },
+      { index: true, element: <RoleHome /> },
+      { path: "design", element: G(() => import("@/features/design/DesignPage")) },
       // Sinov laboratoriyasi: menyuda yoʻq, parol bilan kiriladi (backend: /api/lab/omr)
       { path: "lab/omr", element: L(() => import("@/features/lab/omr/OmrLabPage")) },
-      // Test blanki skaneri: kirishsiz ham ochiladi (telefondan tez sinash uchun); test QR orqali topiladi
-      { path: "scan", element: L(() => import("@/features/omr-sheet/scan/SheetScanPage")) },
+      // Test blanki skaneri: test QR orqali topiladi
+      { path: "scan", element: G(() => import("@/features/omr-sheet/scan/SheetScanPage")) },
       { path: "welcome", element: L(() => import("@/features/auth/WelcomePage")) },
       { path: "login", element: L(() => import("@/features/auth/LoginPage")) },
-      { path: "role", element: L(() => import("@/features/auth/RolePage")) },
-      { path: "survey/teacher/result", element: L(() => import("@/features/auth/TeacherResultPage")) },
-      { path: "survey/:who", element: L(() => import("@/features/auth/SurveyPage")) },
-      { path: "pricing", element: L(() => import("@/features/billing/PricingPage")) },
-      { path: "onboarding/class", element: L(() => import("@/features/auth/OnboardingClassPage")) },
-      { path: "onboarding/join", element: L(() => import("@/features/auth/JoinClassPage")) },
-      { path: "join/:code", element: L(() => import("@/features/auth/JoinClassPage")) },
-      { path: "onboarding/parent", element: L(() => import("@/features/auth/ParentLinkPage")) },
+      { path: "register", element: L(() => import("@/features/auth/LoginPage").then((m) => ({ default: m.RegisterPage }))) },
+      { path: "role", element: G(() => import("@/features/auth/RolePage")) },
+      { path: "survey/teacher/result", element: G(() => import("@/features/auth/TeacherResultPage")) },
+      { path: "survey/:who", element: G(() => import("@/features/auth/SurveyPage")) },
+      { path: "pricing", element: G(() => import("@/features/billing/PricingPage")) },
+      { path: "onboarding/class", element: G(() => import("@/features/auth/OnboardingClassPage")) },
+      { path: "onboarding/join", element: G(() => import("@/features/auth/JoinClassPage")) },
+      { path: "join/:code", element: G(() => import("@/features/auth/JoinClassPage")) },
+      { path: "onboarding/parent", element: G(() => import("@/features/auth/ParentLinkPage")) },
       {
         path: "teacher",
         element: <TeacherLayout />,
@@ -96,6 +94,8 @@ export const router = createBrowserRouter([
           { path: "check/test", element: L(() => import("@/features/teacher/tasks/CheckHubPage").then((m) => ({ default: m.TestListPage }))) },
           { path: "check/control", element: L(() => import("@/features/teacher/tasks/CheckHubPage").then((m) => ({ default: m.ControlListPage }))) },
           { path: "tasks/new", element: L(() => import("@/features/teacher/tasks/TaskEditorPage")) },
+          { path: "paper/new", element: L(() => import("@/features/teacher/paper/PaperPage")) },
+          { path: "paper/:id", element: L(() => import("@/features/teacher/paper/PaperPage")) },
           { path: "tasks/:id/edit", element: L(() => import("@/features/teacher/tasks/TaskEditorPage")) },
           { path: "tasks/:id/check", element: L(() => import("@/features/teacher/tasks/CheckRunPage")) },
           { path: "pending", element: L(() => import("@/features/teacher/tasks/PendingPage")) },
@@ -114,7 +114,7 @@ export const router = createBrowserRouter([
       {
         // Uchqun doskasi — alohida "olam" (ilova menyusiz, butun ekran)
         path: "student/tutor",
-        element: L(() => import("@/features/tutor/TutorWorld")),
+        element: G(() => import("@/features/tutor/TutorWorld"), "student"),
         children: [
           { index: true, element: L(() => import("@/features/tutor/TutorHome")) },
           { path: ":id", element: L(() => import("@/features/tutor/LessonPage")) },
@@ -132,7 +132,8 @@ export const router = createBrowserRouter([
           { path: "results/:id", element: L(() => import("@/features/student/result/ResultPage")) },
           { path: "practice", element: L(() => import("@/features/student/practice/PracticePage")) },
           { path: "profile", element: L(() => import("@/features/student/profile/StudentProfilePage")) },
-          { path: "tutor/chat", element: L(() => import("@/features/student/tutor/TutorPage")) },
+          // haqiqiy hisobda namunaviy suhbat oʻrniga AI repetitor doskasi
+          { path: "tutor/chat", element: CLOUD ? <Navigate to="/student/tutor" replace /> : L(() => import("@/features/student/tutor/TutorPage")) },
           { path: "notifications", element: <RoleNotifications role="student" /> },
           { path: "*", element: <NotFound /> },
         ],

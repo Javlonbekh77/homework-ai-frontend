@@ -17,7 +17,7 @@ const templates: Record<TopicId, Tpl[]> = {
     { skill: "fr-add", d: 1, make: (r) => { const a = n(r, 1, 4), b = n(r, 5, 9), c = n(r, 1, 4); return { text: `Hisoblang: $\\frac{${a}}{${b}} + \\frac{${c}}{${b}}$`, answer: `$${frac(a + c, b)}$`, params: { a, b, c } }; } },
     { skill: "fr-add", d: 2, make: (r) => { const a = n(r, 1, 3), b = n(r, 3, 5), c = n(r, 1, 4), d = n(r, 6, 8); return { text: `Hisoblang: $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$`, answer: `$${frac(a * d + c * b, b * d)}$`, params: { a, b, c, d } }; } },
     { skill: "fr-mul", d: 1, make: (r) => { const a = n(r, 1, 5), b = n(r, 6, 9), c = n(r, 2, 5), d = n(r, 3, 7); return { text: `Koʻpaytiring: $\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}$`, answer: `$${frac(a * c, b * d)}$`, params: { a, b, c, d } }; } },
-    { skill: "fr-mul", d: 2, make: (r) => { const a = n(r, 2, 5), b = n(r, 3, 9), c = n(r, 2, 7), d = n(r, 3, 9); return { text: `Boʻling: $\\frac{${a}}{${b}} : \\frac{${c}}{${d}}$`, answer: `$${frac(a * d, b * c)}$`, params: { a, b, c, d } }; } },
+    { skill: "fr-mul", d: 2, make: (r) => { const a = n(r, 2, 5), b = n(r, a + 1, 9), c = n(r, 2, 7), d = n(r, c + 1, 9); return { text: `Boʻling: $\\frac{${a}}{${b}} : \\frac{${c}}{${d}}$`, answer: `$${frac(a * d, b * c)}$`, params: { a, b, c, d } }; } },
     { skill: "fr-red", d: 1, make: (r) => { const k = n(r, 2, 6), a = n(r, 1, 5), b = n(r, 6, 11); return { text: `Kasrni qisqartiring: $\\frac{${a * k}}{${b * k}}$`, answer: `$${frac(a, b)}$`, params: { k, a, b } }; } },
     { skill: "fr-add", d: 3, make: (r) => { const a = n(r, 2, 4), b = n(r, 1, 3), c = n(r, 4, 6); return { text: `Hisoblang: $${a}\\frac{${b}}{${c}} - 1\\frac{${c - 1}}{${c}}$`, answer: `$${frac((a * c + b) - (c + c - 1), c)}$`, params: { a, b, c } }; } },
     { skill: "fr-mul", d: 3, make: (r) => { const a = n(r, 2, 5), b = n(r, 3, 6); return { text: `Oʻquvchi kitobning $\\frac{${a}}{${a + b}}$ qismini oʻqidi. Kitob ${(a + b) * 20} bet boʻlsa, necha bet oʻqigan?`, answer: `${a * 20}`, params: { a, b } }; } },
@@ -28,7 +28,7 @@ const templates: Record<TopicId, Tpl[]> = {
     { skill: "pc-find", d: 2, make: (r) => { const p = n(r, 2, 8) * 5, y = n(r, 2, 9) * 10; return { text: `Qaysi sonning ${p}% i ${(y * p) / 100} ga teng?`, answer: `${y}`, params: { p, y } }; } },
     { skill: "pc-word", d: 2, make: (r) => { const price = n(r, 4, 12) * 10000, p = n(r, 1, 4) * 10; return { text: `Koʻylak ${price.toLocaleString("ru-RU")} soʻm turardi. Narxi ${p}% ga tushirildi. Yangi narx qancha?`, answer: `${(price * (100 - p)) / 100} soʻm`, params: { price, p } }; } },
     { skill: "pc-word", d: 3, make: (r) => { const a = n(r, 2, 6) * 100; return { text: `Bank omonatiga ${a} ming soʻm qoʻyildi. Yillik 20% bilan 2 yildan keyin qancha boʻladi?`, answer: `${a * 1.44} ming soʻm`, params: { a } }; } },
-    { skill: "pc-find", d: 1, make: (r) => { const a = n(r, 1, 9) * 10, b = n(r, 2, 5) * 100; return { text: `${a} soni ${b} ning necha foizi?`, answer: `${(a / b) * 100}%`, params: { a, b } }; } },
+    { skill: "pc-find", d: 1, make: (r) => { const a = n(r, 1, 9) * 10, b = [100, 200, 400, 500][n(r, 0, 3)]; return { text: `${a} soni ${b} ning necha foizi?`, answer: `${(a / b) * 100}%`, params: { a, b } }; } },
     { skill: "pc-word", d: 2, make: (r) => { const total = n(r, 2, 4) * 25; return { text: `Sinfda ${total} oʻquvchi bor, ulardan 40% qizlar. Oʻgʻil bolalar nechta?`, answer: `${total * 0.6}`, params: { total } }; } },
     { skill: "pc-find", d: 2, make: (r) => { const x = n(r, 2, 8) * 50; return { text: `$${x}$ sonini $15\\%$ ga oshiring.`, answer: `${x * 1.15}`, params: { x } }; } },
     { skill: "pc-word", d: 3, make: (r) => { const a = n(r, 3, 6) * 20; return { text: `Narx avval 25% ga oshirildi, soʻng 20% ga kamaytirildi. Boshlangʻich narx ${a} boʻlsa, oxirgi narx qancha?`, answer: `${a}`, params: { a } }; } },
@@ -79,9 +79,9 @@ const templates: Record<TopicId, Tpl[]> = {
     { skill: "fn-lin", d: 1, make: (r) => { const k = n(r, 2, 7); return { text: `$y = ${k}x + 1$ funksiyaning burchak koeffitsiyenti nechaga teng?`, answer: `${k}`, params: { k } }; } },
     { skill: "fn-val", d: 2, make: (r) => { const a = n(r, 1, 4); return { text: `$f(x) = x^2 - ${a}x$ boʻlsa, $f(${a + 2})$ ni toping.`, answer: `${(a + 2) ** 2 - a * (a + 2)}`, params: { a } }; } },
     { skill: "fn-lin", d: 3, make: (r) => { const k = n(r, 2, 4); return { text: `$(1;\\ ${k + 3})$ va $(3;\\ ${3 * k + 3})$ nuqtalardan oʻtuvchi toʻgʻri chiziq tenglamasini yozing.`, answer: `$y = ${k}x + 3$`, params: { k } }; } },
-    { skill: "fn-val", d: 1, make: (r) => { const x = n(r, 2, 8); return { text: `$y = \\frac{24}{x}$ funksiya uchun $x = ${x}$ da $y$ ni toping.`, answer: `${Math.round((24 / x) * 100) / 100}`, params: { x } }; } },
+    { skill: "fn-val", d: 1, make: (r) => { const x = [2, 3, 4, 6, 8, 12][n(r, 0, 5)]; return { text: `$y = \\frac{24}{x}$ funksiya uchun $x = ${x}$ da $y$ ni toping.`, answer: `${Math.round((24 / x) * 100) / 100}`, params: { x } }; } },
     { skill: "fn-lin", d: 2, make: (r) => { const b = n(r, 2, 9); return { text: `$y = -2x + ${b}$ grafigi $Oy$ oʻqini qaysi nuqtada kesadi?`, answer: `$(0;\\ ${b})$`, params: { b } }; } },
-    { skill: "fn-val", d: 3, make: (r) => { const y = n(r, 3, 9) * 2; return { text: `$y = 3x - 4$ funksiya qiymati ${y + 2} ga teng boʻlsa, $x$ ni toping.`, answer: `$x = ${(y + 6) / 3}$`, params: { y } }; } },
+    { skill: "fn-val", d: 3, make: (r) => { const x = n(r, 3, 14); return { text: `$y = 3x - 4$ funksiya qiymati ${3 * x - 4} ga teng boʻlsa, $x$ ni toping.`, answer: `$x = ${x}$`, params: { x } }; } },
   ],
   triangles: [
     { skill: "tr-angle", d: 1, make: (r) => { const a = n(r, 30, 70), b = n(r, 20, 60); return { text: `Uchburchakning ikki burchagi $${a}^\\circ$ va $${b}^\\circ$. Uchinchi burchakni toping.`, answer: `$${180 - a - b}^\\circ$`, params: { a, b } }; } },
@@ -98,7 +98,8 @@ const templates: Record<TopicId, Tpl[]> = {
 export function buildQuestion(topic: TopicId, idx: number, seed: number, grade = 8): Question {
   const tpl = templates[topic][idx % templates[topic].length];
   const r = rng(seed);
-  const { text, answer, params } = tpl.make(r);
+  const { text, answer: raw, params } = tpl.make(r);
+  const answer = raw.replace(/\d+\.\d{5,}/g, (x) => String(Number(Number(x).toFixed(2)))); // 114.99999999999999 → 115
   return {
     id: `q-${topic}-${idx}-${seed}`,
     subject_id: "Matematika",

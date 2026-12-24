@@ -22,6 +22,7 @@ import { Dropzone } from "../assign/Dropzone";
 import { PageHeader } from "../shared/bits";
 import { StepNav } from "./parts";
 import { listPath } from "./TaskCard";
+import { checkKey } from "../paper/generate";
 import { plainAnswer, useTasks } from "./taskStore";
 import { t } from "@/i18n";
 
@@ -72,6 +73,10 @@ export default function CheckRunPage() {
   const { data: classes } = useClasses();
   const cls = classes?.find((c) => c.id === task?.class_id);
   const { data: students } = useQuery({ queryKey: ["classStudents", task?.class_id], queryFn: () => api.getClassStudents(task!.class_id), enabled: !!task });
+  const { data: paper } = useQuery({ queryKey: ["paper", task?.paper_id], queryFn: () => api.getPaper(task!.paper_id!), enabled: !!task?.paper_id });
+  const variants = paper?.variants ?? [];
+  /** variantli test: kim qaysi variantni yechgan */
+  const [variantOf, setVariantOf] = useState<Record<string, number>>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   /** egasi almashtirilayotgan rasm (yuklanganlar ro'yxatidan) */
   const [editIdx, setEditIdx] = useState<number | null>(null);
@@ -125,6 +130,7 @@ export default function CheckRunPage() {
   };
 
   const assigned = photos.filter((p) => p.owner).length;
+  const noVariant = variants.length > 1 ? [...byStudent.keys()].filter((sid) => variantOf[sid] === undefined).length : 0;
 
   const start = async () => {
     if (!students) return;
@@ -139,6 +145,7 @@ export default function CheckRunPage() {
         files,
         answer_key: task.format === "test" ? task.test_key : task.problems.map((p) => ({ problem_number: p.problem_number, correct_answer: plainAnswer(p.correct_answer) })),
         question_count: task.format === "test" ? task.question_count : undefined,
+        keys_by_student: variants.length > 1 ? Object.fromEntries([...byStudent.keys()].map((sid) => [sid, checkKey(variants[variantOf[sid]])])) : undefined,
       });
       addPending({ job_id: job.id, task_id: task.id, title: task.title, class_name: job.class_name || cls?.name || "", class_id: task.class_id, started_at: job.started_at, photos: assigned });
       toast.success(k.started, { body: k.startedBody });
@@ -216,7 +223,7 @@ export default function CheckRunPage() {
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
-                    className="flex min-h-16 items-center gap-1.5 rounded-[14px] border border-success/40 bg-success-soft/30 px-3 py-2"
+                    className="flex min-h-16 flex-wrap items-center gap-1.5 rounded-[14px] border border-success/40 bg-success-soft/30 px-3 py-2"
                   >
                     <Avatar name={st?.full_name ?? "?"} color={st?.avatar_color} size={32} />
                     <span className="ml-1.5 min-w-0 flex-1 truncate font-medium">{st?.full_name}</span>
@@ -234,6 +241,15 @@ export default function CheckRunPage() {
                     <Button size="icon" variant="ghost" className="size-9 min-h-9 shrink-0" aria-label={k.removePhoto} title={k.removePhoto} onClick={() => setPhotos((ps) => ps.filter((p) => p.owner !== sid))}>
                       <Trash2 className="size-4" />
                     </Button>
+                    {variants.length > 1 && (
+                      <div className="flex w-full items-center gap-1.5" role="radiogroup" aria-label={t.paper.whichVariant}>
+                        <span className="mr-1 text-sm text-muted">{t.paper.whichVariant}</span>
+                        {variants.map((_, i) => (
+                          <button key={i} type="button" role="radio" aria-checked={variantOf[sid] === i} aria-label={t.paper.variant(i + 1)} onClick={() => setVariantOf((x) => ({ ...x, [sid]: i }))}
+                            className={cn("grid size-10 place-items-center rounded-full font-bold tnum", variantOf[sid] === i ? "bg-primary-fill text-on-primary" : "bg-surface")}>{i + 1}</button>
+                        ))}
+                      </div>
+                    )}
                   </motion.li>
                 );
               })}
@@ -249,7 +265,7 @@ export default function CheckRunPage() {
       </Dialog>
 
       {assigned > 0 ? (
-        <StepNav onNext={() => void start()} nextLabel={k.startN(assigned)} fire loading={busy} hint={k.photosCount(assigned, byStudent.size)} />
+        <StepNav onNext={() => void start()} nextLabel={noVariant ? t.paper.needVariant(noVariant) : k.startN(assigned)} fire loading={busy} nextDisabled={noVariant > 0 || (!!task.paper_id && !paper)} hint={k.photosCount(assigned, byStudent.size)} />
       ) : (
         photos.length === 0 && (
           <div className="mt-4 flex justify-center">

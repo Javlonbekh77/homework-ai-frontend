@@ -4,13 +4,13 @@ import { useUi } from "./store";
 import { Menu } from "@/design/ui/Menu";
 import { t } from "@/i18n";
 import type { Role } from "@/data/types";
-import { CLOUD } from "@/data/cloud/config";
+import { DEMO } from "@/data/demo";
 
 const homes: Record<Role, string> = { teacher: "/teacher", student: "/student", parent: "/parent" };
 
-/** Faqat demo uchun: bitta havola bilan barcha ekranlarni koʻrsatish (haqiqiy bazada — yashirin) */
+/** Faqat demo uchun: bitta havola bilan barcha ekranlarni koʻrsatish (faqat demo hisobda koʻrinadi) */
 export function DemoSwitch(props: { compact?: boolean }) {
-  return CLOUD ? null : <DemoMenu {...props} />;
+  return DEMO ? <DemoMenu {...props} /> : null;
 }
 
 function DemoMenu({ compact }: { compact?: boolean }) {
@@ -40,7 +40,7 @@ function DemoMenu({ compact }: { compact?: boolean }) {
         { key: "t", label: t.demo.teacher, icon: <GraduationCap className="size-4" />, active: role === "teacher", onSelect: () => go("teacher") },
         { key: "s", label: t.demo.student, icon: <Backpack className="size-4" />, active: role === "student", onSelect: () => go("student") },
         { key: "p", label: t.demo.parent, icon: <HeartHandshake className="size-4" />, active: role === "parent", onSelect: () => go("parent") },
-        { key: "o", label: t.demo.onboarding, icon: <DoorOpen className="size-4" />, onSelect: () => nav("/welcome") },
+        { key: "o", label: t.demo.onboarding, icon: <DoorOpen className="size-4" />, onSelect: () => nav("/role") },
         { key: "d", label: t.demo.design, icon: <Palette className="size-4" />, onSelect: () => nav("/design") },
       ]}
     />

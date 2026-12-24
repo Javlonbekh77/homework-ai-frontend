@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { ClipboardCheck, Dumbbell, Hourglass, Home, Library, ListChecks, MessageCircleHeart, Upload, UserRound, Users } from "lucide-react";
 import { AppShell, type NavItem } from "./AppShell";
 import { PendingWatcher } from "@/features/teacher/tasks/PendingPage";
@@ -9,13 +9,18 @@ import { t } from "@/i18n";
 import type { Role } from "@/data/types";
 import { CLOUD } from "@/data/cloud/config";
 import { useSession } from "@/data/cloud/session";
+import { DEMO } from "@/data/demo";
 
-/** Bulut rejimi: kirmagan yoki boshqa roldagi foydalanuvchi bu bo'limga kirmaydi */
-function CloudGate({ role, children }: { role: Role; children: ReactNode }) {
+/** Ilova yopiq: faqat demo hisob yoki kirgan foydalanuvchi oʻtadi. `role` berilsa — faqat shu rol. */
+export function Gate({ role, children }: { role?: Role; children: ReactNode }) {
   const s = useSession();
-  if (!CLOUD) return children;
+  const at = useLocation();
+  if (DEMO) return children;
+  const login = <Navigate to={`/login?next=${encodeURIComponent(at.pathname + at.search)}`} replace />;
+  if (!CLOUD) return login;
   if (s.status === "loading") return <div className="grid min-h-dvh place-items-center text-muted">…</div>;
-  if (s.status === "out") return <Navigate to="/login" replace />;
+  if (s.status === "out") return login;
+  if (!role) return children;
   if (!s.role) return <Navigate to="/role" replace />;
   if (s.role !== role) return <Navigate to={`/${s.role}`} replace />;
   return children;
@@ -30,11 +35,9 @@ function useName(demo: string) {
 /** Demo: URL orqali kirilsa rol avtomatik moslanadi */
 export function useEnsureRole(role: Role) {
   const current = useUi((s) => s.role);
-  const signedIn = useUi((s) => s.signedIn);
   useEffect(() => {
     if (current !== role) useUi.getState().setRole(role);
-    if (!signedIn && !CLOUD) useUi.getState().signIn();
-  }, [current, signedIn, role]);
+  }, [current, role]);
 }
 
 export function TeacherLayout() {
@@ -51,10 +54,10 @@ export function TeacherLayout() {
   ];
   // telefonda pastki menyu 5 ta: Bosh · Sinflar · Tekshirish · Kutilayotganlar · Profil (Savollar bazasi — qidiruv orqali)
   return (
-    <CloudGate role="teacher">
+    <Gate role="teacher">
       <PendingWatcher />
       <AppShell role="teacher" sidebar items={items} mobileItems={items.filter((i) => i.to !== "/teacher/bank")} userName={name} profileHref="/teacher/profile" />
-    </CloudGate>
+    </Gate>
   );
 }
 
@@ -84,9 +87,9 @@ export function StudentLayout() {
     { to: "/student/tutor", label: t.nav.tutor, icon: MessageCircleHeart },
   ];
   return (
-    <CloudGate role="student">
+    <Gate role="student">
       <AppShell role="student" items={items} userName={name} profileHref="/student/profile" streak={CLOUD ? 0 : 12} />
-    </CloudGate>
+    </Gate>
   );
 }
 
@@ -94,18 +97,17 @@ export function ParentLayout() {
   useEnsureRole("parent");
   const name = useName("Gulnora Yusupova");
   return (
-    <CloudGate role="parent">
+    <Gate role="parent">
       <AppShell role="parent" items={[]} userName={name} />
-    </CloudGate>
+    </Gate>
   );
 }
 
 export function RoleHome() {
   const role = useUi((s) => s.role);
   const cloud = useSession();
-  if (CLOUD) {
-    if (cloud.status === "loading") return null;
-    return <Navigate to={cloud.status === "out" ? "/welcome" : cloud.role ? `/${cloud.role}` : "/role"} replace />;
-  }
-  return <Navigate to={`/${role}`} replace />;
+  if (DEMO) return <Navigate to={`/${role}`} replace />;
+  if (CLOUD && cloud.status === "loading") return null;
+  if (!CLOUD || cloud.status === "out") return <Navigate to="/welcome" replace />;
+  return <Navigate to={cloud.role ? `/${cloud.role}` : "/role"} replace />;
 }

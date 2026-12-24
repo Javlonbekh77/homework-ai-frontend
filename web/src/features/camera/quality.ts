@@ -34,7 +34,8 @@ export const LIMITS = {
   glare: 0.05,
   blur: 120,
   far: 0.023,
-  spread: 0.55,
+  // ramka ichiga nisbatan: qisqa misollar sahifa enining uchdan birini egallashi odatiy hol
+  spread: 0.3,
   close: 0.13,
   contrast: 9,
   tilt: 18,
@@ -42,15 +43,15 @@ export const LIMITS = {
 
 const W = 320;
 
-/** manba (video/rasm) → kulrang massiv, eni 320 px */
-export function grab(src: CanvasImageSource, sw: number, sh: number, canvas?: HTMLCanvasElement) {
+/** manbaning `at` dan boshlangan sw×sh qismi (video/rasm) → kulrang massiv, eni 320 px */
+export function grab(src: CanvasImageSource, sw: number, sh: number, canvas?: HTMLCanvasElement, at = { x: 0, y: 0 }) {
   const w = Math.min(W, sw);
   const h = Math.max(1, Math.round((sh / sw) * w));
   const c = canvas ?? document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(src, 0, 0, w, h);
+  ctx.drawImage(src, at.x, at.y, sw, sh, 0, 0, w, h);
   const d = ctx.getImageData(0, 0, w, h).data;
   const g = new Float32Array(w * h);
   for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];

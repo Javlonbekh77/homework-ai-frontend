@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { Role, TeacherPlanId, StudentPlanId } from "@/data/types";
 import { CLOUD } from "@/data/cloud/config";
 import { cloudSignOut } from "@/data/cloud/session";
+import { DEMO, leaveDemo } from "@/data/demo";
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -58,7 +59,8 @@ export const useUi = create<UiState>()(
       signIn: () => set({ signedIn: true }),
       signOut: () => {
         set({ signedIn: false });
-        if (CLOUD) void cloudSignOut();
+        if (DEMO) leaveDemo();
+        else if (CLOUD) void import("./sync").then((m) => m.endSync()).finally(() => void cloudSignOut());
       },
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setSound: (sound) => set({ sound }),

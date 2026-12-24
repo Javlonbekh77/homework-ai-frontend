@@ -7,6 +7,7 @@ import { Uchqun } from "@/design/Uchqun";
 import { celebrate } from "@/design/confetti";
 import { cn } from "@/design/ui/cn";
 import { api } from "@/data/api";
+import { toast } from "@/design/ui/Toast";
 import { money } from "./plans";
 import { t } from "@/i18n";
 
@@ -35,9 +36,14 @@ export function PaymentDialog({
 
   const pay = async () => {
     setStage("processing");
-    await api.pay(planName, method);
-    setStage("done");
-    celebrate();
+    try {
+      await api.pay(planName, method);
+      setStage("done");
+      celebrate();
+    } catch (e) {
+      setStage("choose");
+      toast.info((e as Error).message);
+    }
   };
 
   return (

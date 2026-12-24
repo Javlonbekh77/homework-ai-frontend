@@ -1,17 +1,22 @@
+import { DEMO } from "@/data/demo";
+
 /**
  * Bulut rejimi: VITE_DATA=firebase bo'lsa sayt haqiqiy bazada ishlaydi (Firebase + R2),
  * aks holda — namunaviy (mock) ma'lumotlarda. Kalitlar faqat env'da (.env.local / Vercel).
  */
 const env = import.meta.env;
 
-export const CLOUD = env.VITE_DATA === "firebase";
+/** haqiqiy baza ulangan (roʻyxatdan oʻtish ishlaydi) */
+export const CLOUD_READY = env.VITE_DATA === "firebase";
+/** shu seans haqiqiy bazada; demo hisob esa doim namunaviy maʼlumotlarda */
+export const CLOUD = CLOUD_READY && !DEMO;
 /** lokal emulyator: Telegram'siz sinov kirishi, kalitlarsiz */
 export const EMULATOR = env.VITE_FIREBASE_EMULATOR === "1";
 
 export const firebaseConfig = {
   apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined) ?? "demo-key",
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined) ?? "demo-smartcheck",
+  projectId: EMULATOR ? "demo-smartcheck" : (env.VITE_FIREBASE_PROJECT_ID as string | undefined),
   appId: env.VITE_FIREBASE_APP_ID as string | undefined,
 };
 

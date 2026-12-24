@@ -20,6 +20,8 @@ export interface TeacherTask {
   test_key: Record<string, string>;
   /** shablonli test: blank (OMR) id si */
   omr_test_id?: ID;
+  /** savollardan tuzilgan qogʻoz (variantlari bilan) */
+  paper_id?: ID;
   created_at: string;
   updated_at: string;
   sent_at?: string;

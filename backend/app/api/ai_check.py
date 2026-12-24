@@ -216,7 +216,7 @@ async def _run_job(job: dict, files: dict[str, list[bytes]]) -> None:
     for st in job["students"]:
         raws = files.pop(st["id"], [])
         try:
-            res = await local_ai.run(_student_result, job, st, raws)
+            res = await local_ai.run(_student_result, {**job, **st.get("own", {})}, st, raws)
         except local_ai.VlmUnavailable as e:
             job.update(stage=3, error="Lokal AI ulanmagan: kompyuterda Ollama ishga tushirilmagan")
             log.warning("job %s: %s", job["id"], e)
@@ -231,6 +231,11 @@ async def _run_job(job: dict, files: dict[str, list[bytes]]) -> None:
     job["stage"] = 3
 
 
+def _key_fields(kind: str, key) -> dict:
+    return {"key": {str(k): str(v).upper() for k, v in key.items()} if kind == "test" and isinstance(key, dict) else {},
+            "key_problems": key if kind == "control" and isinstance(key, list) else []}
+
+
 @router.post("/jobs")
 async def create_job(
     request: Request,
@@ -238,7 +243,7 @@ async def create_job(
     kind: Literal["test", "control"] = Form(...),
     title: str = Form("Tekshiruv"),
     class_name: str = Form(""),
-    students: str = Form(..., description='[{"id","name","files":n}] — files tartibida'),
+    students: str = Form(..., description='[{"id","name","files":n,"key"?}] — files tartibida'),
     answer_key: str | None = Form(None, description='test: {"1":"A"}; nazorat: [{problem_number, correct_answer}]'),
     question_count: int | None = Form(None),
     options: str = Form("ABCD"),
@@ -251,6 +256,7 @@ async def create_job(
     if len(files) > MAX_FILES or len(files) != sum(int(s.get("files", 0)) for s in sts):
         raise HTTPException(422, "Rasmlar soni o'quvchilar ro'yxatiga mos emas")
     key = _json(answer_key, None)
+    # variantli test: har o'quvchining o'z kaliti bo'lishi mumkin (students[].key)
     if kind == "test" and not (isinstance(key, dict) and key):
         raise HTTPException(422, "Test uchun javob kaliti kerak")
     by_student: dict[str, list[bytes]] = {}
@@ -261,13 +267,12 @@ async def create_job(
         if n <= 0:
             continue
         by_student[sid] = [await _read(next(it)) for _ in range(n)]
-        clean.append({"id": sid, "name": str(s.get("name") or sid)[:80]})
+        clean.append({"id": sid, "name": str(s.get("name") or sid)[:80], "own": _key_fields(kind, s["key"]) if s.get("key") else {}})
     now = time.time()
     job = {
         "id": f"ai-{uuid.uuid4().hex[:12]}", "kind": kind, "title": title[:120], "class_name": class_name[:40],
         "students": clean, "total": len(clean), "done": 0, "stage": 0, "results": [],
-        "key": {str(k): str(v).upper() for k, v in key.items()} if kind == "test" else {},
-        "key_problems": key if kind == "control" and isinstance(key, list) else [],
+        **_key_fields(kind, key),
         "question_count": question_count, "options": _options(options), "annotate": annotate, "images": {},
         "created": now, "started": now, "started_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now)),
     }

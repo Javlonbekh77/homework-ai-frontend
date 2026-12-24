@@ -11,7 +11,7 @@ import { Badge } from "@/design/ui/Badge";
 import { Dialog } from "@/design/ui/Dialog";
 import { ProgressBar } from "@/design/ui/Progress";
 import { Skeleton } from "@/design/ui/Skeleton";
-import { ErrorState } from "@/design/EmptyState";
+import { EmptyState, ErrorState } from "@/design/EmptyState";
 import { MathText } from "@/design/Math";
 import { Uchqun } from "@/design/Uchqun";
 import { Page } from "@/design/motion";
@@ -251,6 +251,7 @@ export default function PracticePage() {
           <div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
         </div>
       );
+    if (!data.length) return <EmptyState mood="happy" title="Hozircha xato yoʻq. Tekshirilgan ishlaringizdagi xatolar shu yerda mashq boʻlib chiqadi." action={t.common.back} onAction={() => setSp({}, { replace: true })} />;
     return <Quiz key={run} mode={mode} questions={data} onExit={() => { setRun(run + 1); setSp({}, { replace: true }); }} />;
   }
 

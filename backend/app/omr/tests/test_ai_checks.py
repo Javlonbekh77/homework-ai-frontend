@@ -137,3 +137,27 @@ def test_refine_marks_line_end_ignores_grid():
     assert abs(res["at"][0] * 800 - x2) < 15
     assert abs(res["at"][1] * 600 - 125) < 20
     assert res["box"][0] * 800 >= 95 and res["box"][2] * 800 <= 140
+
+
+def test_answers_equal_units_and_roots():
+    for a, b in [("65.5°", "65.5"), ("5 km", "5"), ("48 000 soʻm", "48000"), ("40%", "40"), ("x = ±8", "8; -8"), ("x1 = 3, x2 = 6", "3; 6"),
+                 ("x_1 = 6; x_2 = 3", "3; 6"), ("60 bet", "60")]:
+        assert A.answers_equal(a, b) is True, (a, b)
+    for a, b in [("65°", "66"), ("5 km", "6 km"), ("x1 = 3, x2 = 5", "3; 6"), ("±8", "8"), ("4x", "4")]:
+        assert A.answers_equal(a, b) is not True, (a, b)
+
+
+def test_job_own_key_per_student(monkeypatch):
+    """Ikki variantli test: bir xil javob, lekin har kim o'z varianti kaliti bilan baholanadi."""
+    monkeypatch.delenv("LAB_PASSWORD", raising=False)
+    monkeypatch.setattr(A, "read_test_answers", lambda raw, n, o: {"answers": {"1": "A", "2": "B"}, "uncertain": [], "raw": []})
+    sts = [{"id": "s1", "name": "Ali", "files": 1}, {"id": "s2", "name": "Vali", "files": 1, "key": {"1": "C", "2": "B"}}]
+    with _client() as c:
+        j = c.post("/api/ai/jobs", data={"kind": "test", "students": json.dumps(sts), "answer_key": json.dumps({"1": "A", "2": "B"}), "annotate": "false"},
+                   files=[("files", ("a.jpg", JPG, "image/jpeg"))] * 2).json()
+        for _ in range(50):
+            s = c.get(f"/api/ai/jobs/{j['id']}").json()
+            if s["stage"] == 3:
+                break
+            time.sleep(0.05)
+        assert [r["correct"] for r in s["results"]] == [2, 1]

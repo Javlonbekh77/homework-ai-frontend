@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { FileText, Plus, ScanLine } from "lucide-react";
+import { FileText, Plus, ScanLine, Sparkles } from "lucide-react";
 import { useOmrTests } from "@/data/hooks";
 import { Button } from "@/design/ui/Button";
 import { Dialog } from "@/design/ui/Dialog";
 import { EmptyState } from "@/design/EmptyState";
 import { Stagger, StaggerItem } from "@/design/motion";
+import { cn } from "@/design/ui/cn";
 import { SectionTitle } from "../shared/bits";
 import { TaskCard } from "./TaskCard";
 import { useTasks, type TaskKind } from "./taskStore";
@@ -19,6 +20,7 @@ export function NewTestDialog({ open, onOpenChange, classId }: { open: boolean; 
   const nav = useNavigate();
   const q = classId ? `class=${classId}` : "";
   const opts = [
+    { id: "paper" as const, icon: Sparkles, go: () => nav(`/teacher/paper/new?kind=test${q ? `&${q}` : ""}`) },
     { id: "template" as const, icon: ScanLine, go: () => nav(`/teacher/tests/new${q ? `?${q}` : ""}`) },
     { id: "test" as const, icon: FileText, go: () => nav(`/teacher/tasks/new?kind=test&format=test${q ? `&${q}` : ""}`) },
   ];
@@ -26,10 +28,10 @@ export function NewTestDialog({ open, onOpenChange, classId }: { open: boolean; 
     <Dialog open={open} onOpenChange={onOpenChange} title={k.pickFormat} size="md">
       <div className="grid gap-3 pb-3 sm:grid-cols-2">
         {opts.map((o) => (
-          <motion.button key={o.id} type="button" whileTap={{ scale: 0.98 }} onClick={o.go} className="card flex flex-col items-start gap-3 p-5 text-left hover:border-border-strong">
+          <motion.button key={o.id} type="button" whileTap={{ scale: 0.98 }} onClick={o.go} className={cn("card flex flex-col items-start gap-3 p-5 text-left hover:border-border-strong", o.id === "paper" && "sm:col-span-2")}>
             <span className="grid size-12 place-items-center rounded-[14px] bg-info-soft text-info-ink"><o.icon className="size-6" /></span>
-            <span className="font-display text-lg font-semibold">{o.id === "template" ? k.format.template : `${k.format.written} test`}</span>
-            <span className="text-sm text-muted">{k.formatBody[o.id]}</span>
+            <span className="font-display text-lg font-semibold">{o.id === "paper" ? t.paper.short : o.id === "template" ? k.format.template : `${k.format.written} test`}</span>
+            <span className="text-sm text-muted">{o.id === "paper" ? t.paper.shortBody : k.formatBody[o.id]}</span>
           </motion.button>
         ))}
       </div>

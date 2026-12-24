@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CheckCircle2, ChevronRight, Plus, RefreshCw, Search, Shuffle, Sparkles, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronRight, Plus, Printer, RefreshCw, Search, Shuffle, Sparkles, X } from "lucide-react";
 import { api } from "@/data/api";
-import { useQuestions, useTopics } from "@/data/hooks";
+import { qk, useQuestions, useTopics } from "@/data/hooks";
 import type { Difficulty, Question, QuestionStatus, QuestionVariant, TopicId } from "@/data/types";
 import type { QuestionFilters } from "@/data/api/Api";
 import { Card } from "@/design/ui/Card";
@@ -222,13 +222,15 @@ export default function BankPage() {
   const gradeTopics = useMemo(() => (topics ?? []).filter((x) => !grade || x.grade === grade), [topics, grade]);
   const topicName = (id: TopicId) => topics?.find((x) => x.id === id)?.name ?? "";
 
-  const addToHw = () => {
+  const addToHw = async () => {
+    const [first] = await qc.fetchQuery({ queryKey: qk.classes, queryFn: api.getClasses });
+    if (!first) return void toast.info("Avval sinf yarating");
     const qs = data?.filter((x) => sel.includes(x.id)) ?? [];
     // savollar bazasidan yangi uy vazifasi: tahrirlash sahifasida sinf va nomini tanlaysiz
     const task = useTasks.getState().save({
       kind: "homework",
       format: "written",
-      class_id: "c-8b",
+      class_id: first.id,
       title: b.title,
       problems: qs.map((x, i) => ({ problem_number: String(i + 1), problem_text: x.text, correct_answer: x.answer, solution_steps: [`Javob: ${x.answer}`], unreadable_parts: [], confidence: 0.99, approved: true })),
       question_count: 10,
@@ -319,7 +321,8 @@ export default function BankPage() {
           <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} className="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-xl items-center gap-2 rounded-[20px] border border-border bg-surface p-3 shadow-soft-lg lg:bottom-6">
             <span className="flex-1 pl-2 font-semibold">{b.selected(sel.length)}</span>
             <Button variant="ghost" size="sm" onClick={() => setSel([])}>{b.clear}</Button>
-            <Button size="sm" icon={<Plus className="size-4" />} onClick={addToHw}>{b.addToHw}</Button>
+            <Button size="sm" variant="soft" icon={<Printer className="size-4" />} onClick={() => nav(`/teacher/paper/new?q=${sel.join(",")}`)}>{t.paper.print}</Button>
+            <Button size="sm" icon={<Plus className="size-4" />} onClick={() => void addToHw()}>{b.addToHw}</Button>
           </motion.div>
         )}
       </AnimatePresence>

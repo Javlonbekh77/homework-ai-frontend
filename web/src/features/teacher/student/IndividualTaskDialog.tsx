@@ -79,8 +79,13 @@ export function IndividualTaskDialog({ student, topic, open, onOpenChange }: { s
   const send = async () => {
     if (!draft) return;
     setSending(true);
-    await api.sendIndividualTask(draft, String(deadline));
-    setSending(false);
+    try {
+      await api.sendIndividualTask(draft, String(deadline));
+    } catch (e) {
+      return void toast.error((e as Error).message);
+    } finally {
+      setSending(false);
+    }
     setStep(2);
     celebrate();
   };

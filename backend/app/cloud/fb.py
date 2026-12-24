@@ -30,7 +30,8 @@ def app() -> firebase_admin.App:
     # haqiqiy loyiha: mavjud backend'dagi kalit o'qish tartibidan foydalanamiz (o'zgartirmasdan)
     from app.services.firebase_service import _get_service_account_json
 
-    info = _get_service_account_json()
+    path = os.getenv("FIREBASE_CREDENTIALS_PATH")  # kompyuterdagi kalit fayli
+    info = _get_service_account_json() or (path if path and os.path.exists(path) else None)
     if not info:
         raise RuntimeError("Firebase kaliti topilmadi: FIREBASE_SERVICE_ACCOUNT_BASE64 yoki FIREBASE_SERVICE_ACCOUNT_JSON")
     return firebase_admin.initialize_app(credentials.Certificate(info), name=APP_NAME)

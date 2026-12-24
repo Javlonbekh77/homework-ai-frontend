@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { ArrowDownUp, ChevronLeft, Clock3, Lock, QrCode, Search, Send, Sparkles } from "lucide-react";
+import { ArrowDownUp, ChevronLeft, Clock3, Lock, QrCode, Search, Send, Sparkles, UserPlus, Users } from "lucide-react";
 import { useClassDetail, useTopics } from "@/data/hooks";
 import { api } from "@/data/api";
 import { Tabs, TabPanel } from "@/design/ui/Tabs";
@@ -21,6 +21,8 @@ import { Page, Stagger, StaggerItem } from "@/design/motion";
 import { cn } from "@/design/ui/cn";
 import { useUi } from "@/app/store";
 import { ClassInvite } from "./CreateClassForm";
+import { ClassStats } from "./ClassStats";
+import { AddStudentsDialog, MergeDialog, MergeNotices } from "./StudentDialogs";
 import { TelegramGroupCard } from "@/features/telegram/TelegramGroupCard";
 import { useClassGroups } from "@/features/telegram/classGroups";
 import { TaskList } from "../tasks/TaskList";
@@ -50,10 +52,20 @@ function StudentsTab({ detail }: { detail: ClassDetail }) {
     return [...f].sort((a, b) => (sort === "name" ? a.full_name.localeCompare(b.full_name) : b.avg_score - a.avg_score));
   }, [detail.students, q, sort]);
 
-  if (!detail.students.length) return <EmptyState title={c.emptyStudents} />;
+  const [add, setAdd] = useState(false);
+  const [pair, setPair] = useState<[string, string] | null>(null);
+  const addDlg = <AddStudentsDialog classId={detail.cls.id} open={add} onOpenChange={setAdd} />;
+  if (!detail.students.length) return <><EmptyState title={c.emptyStudents} action={t.students.add} onAction={() => setAdd(true)} />{addDlg}</>;
 
   return (
     <div>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Button icon={<UserPlus className="size-4" />} onClick={() => setAdd(true)}>{t.students.add}</Button>
+        {detail.students.length > 1 && <Button variant="secondary" icon={<Users className="size-4" />} onClick={() => setPair(["", ""])}>{t.students.merge}</Button>}
+      </div>
+      <MergeNotices detail={detail} onMerge={setPair} />
+      {addDlg}
+      <MergeDialog classId={detail.cls.id} students={detail.students} pair={pair} onClose={() => setPair(null)} />
       <div className="mb-4 flex gap-2">
         <Input className="flex-1" icon={<Search className="size-4" />} placeholder={c.searchStudent} aria-label={c.searchStudent} value={q} onChange={(e) => setQ(e.target.value)} />
         <Button variant="secondary" icon={<ArrowDownUp className="size-4" />} onClick={() => setSort(sort === "name" ? "avg" : "name")} aria-label={c.sortBy}>
@@ -86,7 +98,7 @@ function StudentsTab({ detail }: { detail: ClassDetail }) {
                       <Link to={`/teacher/students/${s.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                         <Avatar name={s.full_name} color={s.avatar_color} size={36} />
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold">{s.full_name}</span>
+                          <span className="block truncate font-semibold">{s.full_name}{s.manual && <span className="ml-2 text-xs font-normal text-muted">{t.students.noAccount}</span>}</span>
                           <span className="block md:hidden"><StatusChip status={s.status} /></span>
                         </span>
                       </Link>
@@ -322,7 +334,7 @@ export default function ClassPage() {
           <TabPanel value="students"><StudentsTab detail={data} /></TabPanel>
           <TabPanel value="journal"><JournalTab detail={data} /></TabPanel>
           <TabPanel value="homeworks"><HomeworksTab detail={data} /></TabPanel>
-          <TabPanel value="analysis"><AnalysisTab detail={data} /></TabPanel>
+          <TabPanel value="analysis"><ClassStats detail={data} /><AnalysisTab detail={data} /></TabPanel>
         </div>
       </Tabs>
       <Dialog open={tg} onOpenChange={setTg} title={`${data.cls.name} · Telegram guruh`} description="Har tekshiruvdan keyin bot xulosa va reytingni shu guruhga yuboradi" size="sm">

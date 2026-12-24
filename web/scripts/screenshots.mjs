@@ -46,6 +46,7 @@ for (const [w, h, mobile] of widths) {
       await page.goto(`${BASE}/welcome`);
       await page.evaluate(
         ([theme, role]) => {
+          localStorage.setItem("sc-demo", "587d1c00dbc752bf"); // demo hisob (src/data/demo.ts)
           localStorage.setItem("sc-ui", JSON.stringify({ state: { theme, role, signedIn: true, installDismissed: true }, version: 0 }));
           sessionStorage.clear();
         },

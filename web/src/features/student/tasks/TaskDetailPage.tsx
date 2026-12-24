@@ -58,7 +58,7 @@ export default function TaskDetailPage() {
             {problems.map((p) => (
               <li key={p.problem_number} className="flex gap-3 rounded-[14px] bg-surface-2 p-3">
                 <span className="font-display font-bold text-primary-ink">{p.problem_number}.</span>
-                <span className="text-[15px]"><MathText text={p.problem_text} /></span>
+                <span className="whitespace-pre-line text-[15px]"><MathText text={p.problem_text} /></span>
               </li>
             ))}
           </ol>

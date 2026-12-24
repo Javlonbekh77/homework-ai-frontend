@@ -37,7 +37,11 @@ def _norm_answer(s: str) -> str:
     s = re.sub(r"^\s*(javob|answer|j)\s*[:.\-]?\s*", "", s)
     s = re.sub(r"^\s*[xyz]\s*=\s*", "", s)
     s = re.sub(r"(\d),(\d)", r"\1.\2", s)  # o'nli vergul: "0,5" (ildizlar ", " yoki ";" bilan ajratiladi)
-    return re.sub(r"\s+", "", s).strip(" .;")
+    s = re.sub(r"\s+", "", s).strip(" .;")
+    s = re.sub(r"(^|[;,]|va)[xyz]_?\(?[12]\)?=", r"\1", s)  # "x1 = 2, x2 = 3" → "2,3"
+    s = re.sub(r"^±(\d+(?:\.\d+)?)$", r"\1;-\1", s)
+    # birlik yozilgan-yozilmagani farq qilmaydi: "65°" = "65", "5 km" = "5"
+    return re.sub(r"(?<=\d)(ming)?(so.?m|km|sm|kg|litr|kun|soat|bet|ta|%|°|\^\(?∘\)?)$", "", s)
 
 
 def _as_number(s: str) -> float | None:

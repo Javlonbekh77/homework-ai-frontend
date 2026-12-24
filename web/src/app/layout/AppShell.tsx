@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { ChevronsLeft, ChevronsRight, Search, type LucideIcon } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, LogOut, Search, type LucideIcon } from "lucide-react";
 import { Logo } from "@/design/Logo";
 import { Avatar } from "@/design/ui/Avatar";
 import { Badge } from "@/design/ui/Badge";
@@ -172,6 +172,7 @@ export function AppShell({
   const teacherPlan = useUi((s) => s.teacherPlan);
   const [cmdk, setCmdk] = useState(false);
   const loc = useLocation();
+  const nav = useNavigate();
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -280,6 +281,11 @@ export function AppShell({
               {topExtra}
               <ThemeToggle />
               <NotificationBell role={role} />
+              {!profileHref && (
+                <button type="button" onClick={() => { useUi.getState().signOut(); nav("/welcome"); }} aria-label={t.auth.logout} title={t.auth.logout} className="grid size-11 place-items-center rounded-[12px] text-muted hover:bg-surface-2 hover:text-text">
+                  <LogOut className="size-5" />
+                </button>
+              )}
               {profileHref && (
                 <Link to={profileHref} aria-label={t.nav.profile} className={cn("ml-1 rounded-full", sidebar && "hidden sm:block")}>
                   <span aria-hidden><Avatar name={userName} size={36} color={role === "student" ? "#7B5CC4" : "#E2462A"} /></span>

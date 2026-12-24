@@ -32,7 +32,7 @@ export default function DashboardPage() {
 
   const savedH = Math.floor(data.saved_minutes_week / 60);
   const savedM = data.saved_minutes_week % 60;
-  const growth = Math.round((data.saved_minutes_week / data.saved_minutes_prev_week - 1) * 100);
+  const growth = data.saved_minutes_prev_week ? Math.round((data.saved_minutes_week / data.saved_minutes_prev_week - 1) * 100) : null;
 
   const quick = [
     { label: d.quick.scan, icon: ScanLine, run: () => nav("/teacher/check/test") },
@@ -75,9 +75,11 @@ export default function DashboardPage() {
           <p className="relative mt-2 font-display text-[42px] font-bold leading-none md:text-5xl">
             <CountUp to={savedH} /> <span className="text-2xl">soat</span> <CountUp to={savedM} /> <span className="text-2xl">daqiqa</span>
           </p>
-          <p className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold">
-            <TrendingUp className="size-4" /> {d.saved.vsPrev(growth)}
-          </p>
+          {growth !== null && (
+            <p className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold">
+              <TrendingUp className="size-4" /> {d.saved.vsPrev(growth)}
+            </p>
+          )}
           <p className="relative mt-3 text-xs text-white/85">{d.saved.note}</p>
         </motion.div>
 

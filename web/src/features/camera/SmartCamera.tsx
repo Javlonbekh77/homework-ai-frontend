@@ -2,6 +2,7 @@
  * Aqlli kamera: rasmga olishdan OLDIN kadrni jonli tekshiradi va maslahat beradi
  * (yorugʻlik, yaltirash, tiniqlik, yozuv oʻlchami/masofa, telefon qiyshiqligi).
  * Hammasi joyida boʻlsa ramka yashil boʻladi va (Avto yoqilgan boʻlsa) oʻzi rasmga oladi.
+ * Rasmga ham, tahlilga ham faqat ramka ichi olinadi — atrofdagi stol va qoʻllar tushmaydi.
  * Rasm hech qayerga yuborilmaydi — tahlil brauzerning oʻzida.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Flashlight, FlashlightOff, ImagePlus, RotateCcw, Sparkles, X } from "lucide-react";
 import { grab, issues as findIssues, measure, scores, smooth, checkFile, type IssueCode, type Metrics } from "./quality";
+import { frameCrop, type Crop } from "./frame";
 import { cn } from "@/design/ui/cn";
 import { t } from "@/i18n";
 
@@ -40,12 +42,12 @@ function useTilt() {
   return tilt;
 }
 
-async function frameToFile(v: HTMLVideoElement): Promise<File> {
-  const scale = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
+async function frameToFile(v: HTMLVideoElement, r: Crop): Promise<File> {
+  const scale = Math.min(1, MAX_SIDE / Math.max(r.w, r.h));
   const c = document.createElement("canvas");
-  c.width = Math.round(v.videoWidth * scale);
-  c.height = Math.round(v.videoHeight * scale);
-  c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+  c.width = Math.round(r.w * scale);
+  c.height = Math.round(r.h * scale);
+  c.getContext("2d")!.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
   const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/jpeg", 0.9));
   return new File([blob], `sahifa-${Date.now()}.jpg`, { type: "image/jpeg" });
 }
@@ -69,6 +71,7 @@ export function SmartCamera({ open, onClose, onFiles, multiple = false }: { open
 
 function CameraView({ onClose, onFiles, multiple }: { onClose: () => void; onFiles: (files: File[]) => void; multiple: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const small = useRef<HTMLCanvasElement | null>(null);
   const prevM = useRef<Metrics | null>(null);
@@ -134,26 +137,36 @@ function CameraView({ onClose, onFiles, multiple }: { onClose: () => void; onFil
   const list = m ? findIssues(m, tilt) : (["noPage"] as IssueCode[]);
   const good = state === "on" && !!m && list.length === 0;
 
+  /** ramka ichi — video piksellarida */
+  const crop = useCallback(() => {
+    const v = video.current;
+    const f = frame.current;
+    if (!v || !f || !v.videoWidth) return null;
+    return frameCrop(v.videoWidth, v.videoHeight, v.getBoundingClientRect(), f.getBoundingClientRect());
+  }, []);
+
   const take = useCallback(async () => {
     const v = video.current;
-    if (!v || !v.videoWidth) return;
+    const r = crop();
+    if (!v || !r) return;
     setFlash((f) => f + 1);
     goodSince.current = null;
     setHold(0);
-    const file = await frameToFile(v);
+    const file = await frameToFile(v, r);
     const url = URL.createObjectURL(file);
     setShot({ file, url, issues: null });
     void checkFile(file).then((iss) => setShot((s) => (s && s.file === file ? { ...s, issues: iss } : s)));
-  }, []);
+  }, [crop]);
 
   // jonli tahlil: ~4 marta soniyada
   useEffect(() => {
     if (state !== "on" || shot) return;
     const id = window.setInterval(() => {
       const v = video.current;
-      if (!v || !v.videoWidth) return;
+      const r = crop();
+      if (!v || !r) return;
       small.current ??= document.createElement("canvas");
-      const { g, w, h } = grab(v, v.videoWidth, v.videoHeight, small.current);
+      const { g, w, h } = grab(v, r.w, r.h, small.current, r);
       const mm = smooth(prevM.current, measure(g, w, h));
       prevM.current = mm;
       setM(mm);
@@ -170,7 +183,7 @@ function CameraView({ onClose, onFiles, multiple }: { onClose: () => void; onFil
       if (p >= 1 && autoRef.current) void take();
     }, 240);
     return () => window.clearInterval(id);
-  }, [state, shot, take]);
+  }, [state, shot, take, crop]);
 
   const toggleTorch = () => {
     const tr = stream.current?.getVideoTracks()[0];
@@ -211,7 +224,7 @@ function CameraView({ onClose, onFiles, multiple }: { onClose: () => void; onFil
       {/* ramka: daftar sahifasi nisbati, burchaklar rangi holatga qarab */}
       {state === "on" && !shot && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="relative aspect-[148/210] w-[min(82vw,60vh)]" style={{ boxShadow: "0 0 0 100vmax rgba(0,0,0,0.38)", borderRadius: 18 }}>
+          <div ref={frame} className="relative aspect-[148/210] w-[min(82vw,60vh)]" style={{ boxShadow: "0 0 0 100vmax rgba(0,0,0,0.38)", borderRadius: 18 }}>
             {[
               "left-0 top-0 border-l-4 border-t-4 rounded-tl-[18px]",
               "right-0 top-0 border-r-4 border-t-4 rounded-tr-[18px]",

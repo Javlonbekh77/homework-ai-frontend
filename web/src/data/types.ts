@@ -43,6 +43,8 @@ export interface SchoolClass {
   avg_score: number; // web, 2–5
   submission_rate: number; // web, 0–1
   trend: number[]; // web, haftalik oʻrtacha
+  /** ilovada hisobi bor oʻquvchilar */
+  account_count?: number;
 }
 
 export type StudentStatus = "excellent" | "steady" | "declining" | "inactive";
@@ -61,6 +63,8 @@ export interface Student {
   mastery: Record<TopicId, number>; // 0–100
   missed_count: number;
   xp: number;
+  /** oʻqituvchi ismi bilan qoʻshgan, hisobi yoʻq */
+  manual?: boolean;
 }
 
 export type TopicId =
@@ -314,6 +318,8 @@ export interface ClassDetail {
   homeworks: Homework[];
   gradebook: GradebookCell[];
   heatmap: { student_id: ID; topic_id: TopicId; value: number }[];
+  /** boshqa oʻquvchiga birlashtirilganlar (ajratsa boʻladi) */
+  merged?: { id: ID; name: string; into: ID }[];
 }
 
 export interface StudentProfileData {
@@ -478,6 +484,26 @@ export interface OmrTest {
   shared_copies: number; // umumiy blankda nechta nusxa
   created_at: ISODate;
   updated_at: ISODate;
+}
+
+/** Savollardan tuzilgan qogʻoz test */
+export interface PaperQuestion {
+  text: string;
+  answer: string;
+  /** boʻlsa — A, B, C, D; boʻlmasa ochiq savol */
+  options?: string[];
+  correct?: number;
+  /** savollar bazasidagi qolip: boshqa sonlar bilan qayta tuzish mumkin */
+  src?: { topic: TopicId; idx: number };
+}
+export interface Paper {
+  id: ID;
+  /** har variant — savollar roʻyxati */
+  variants: PaperQuestion[][];
+  header_left: string;
+  header_right: string;
+  watermark: string;
+  with_key: boolean;
 }
 
 export type OmrTestInput = Omit<OmrTest, "id" | "class_name" | "created_at" | "updated_at"> & { id?: ID };

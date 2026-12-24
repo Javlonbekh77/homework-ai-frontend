@@ -1,4 +1,4 @@
-import type { OmrTest, OmrTestInput,
+import type { OmrTest, OmrTestInput, Paper,
   AnswerProblem,
   AppNotification,
   BackgroundJob,
@@ -70,6 +70,8 @@ export interface CheckJobInput {
   /** haqiqiy rasmlar (boʻlsa — lokal AI tekshiradi, boʻlmasa namunaviy natija) */
   files?: Record<ID, File[]>;
   question_count?: number;
+  /** variantli test: oʻquvchining oʻz varianti kaliti */
+  keys_by_student?: Record<ID, NonNullable<CheckJobInput["answer_key"]>>;
 }
 
 /**
@@ -94,6 +96,11 @@ export interface Api {
   replaceQuestion(topicId: TopicId, difficulty: Difficulty, exclude: ID[]): Promise<Question>;
   sendIndividualTask(draft: IndividualTaskDraft, deadline: string): Promise<{ ok: true }>;
   getClassStudents(classId: ID): Promise<Student[]>;
+  /** hisobi yoʻq oʻquvchilarni ismi bilan qoʻshish */
+  addStudents(classId: ID, names: string[]): Promise<void>;
+  /** drop chiqariladi, ishlari va baholari keep ga oʻtadi; hech narsa oʻchmaydi */
+  mergeStudents(classId: ID, keep: ID, drop: ID): Promise<void>;
+  splitStudent(classId: ID, dropped: ID): Promise<void>;
 
   // vazifa berish
   /** files: haqiqiy sahifalar (lokal AI oʻqiydi); boʻsh boʻlsa namunaviy misollar */
@@ -157,4 +164,9 @@ export interface Api {
   getOmrTest(id: ID): Promise<OmrTest>;
   saveOmrTest(input: OmrTestInput): Promise<OmrTest>;
   deleteOmrTest(id: ID): Promise<void>;
+
+  // savollardan tuzilgan qogʻoz testlar
+  getPaper(id: ID): Promise<Paper>;
+  savePaper(p: Paper): Promise<Paper>;
+  deletePaper(id: ID): Promise<void>;
 }

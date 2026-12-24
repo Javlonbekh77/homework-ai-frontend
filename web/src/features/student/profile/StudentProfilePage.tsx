@@ -23,6 +23,7 @@ import { Page } from "@/design/motion";
 import { toast } from "@/design/ui/Toast";
 import { cn } from "@/design/ui/cn";
 import { fmtScore, SectionTitle, shortDate } from "@/features/teacher/shared/bits";
+import { DEMO } from "@/data/demo";
 import { t } from "@/i18n";
 
 const p = t.student.profile;
@@ -56,7 +57,7 @@ export default function StudentProfilePage() {
           <Avatar name={me.full_name} color={me.avatar_color} size={72} />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-bold">{me.full_name}</h1>
-            <p className="text-muted">8-B · {t.student.level(t.student.levels[me.level - 1])}</p>
+            <p className="text-muted">{DEMO && "8-B · "}{t.student.level(t.student.levels[me.level - 1])}</p>
           </div>
           <Badge tone={me.plan === "plus" ? "primary" : "neutral"} icon={<Crown className="size-3" />}>{me.plan === "plus" ? "Plus" : "Bepul"}</Badge>
         </div>

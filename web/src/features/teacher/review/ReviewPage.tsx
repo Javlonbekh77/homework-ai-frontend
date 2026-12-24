@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Sparkles, X } from "lucide-react";
 import { api } from "@/data/api";
+import { CLOUD } from "@/data/cloud/config";
 import { qk, useReviewQueue } from "@/data/hooks";
 import type { UncertainReviewItem } from "@/data/types";
 import { Card } from "@/design/ui/Card";
@@ -21,6 +22,14 @@ import { PageHeader } from "../shared/bits";
 import { t } from "@/i18n";
 
 const r = t.review;
+
+/** O'quvchi topshirgan haqiqiy sahifa */
+function PagePhoto({ id }: { id: string }) {
+  const { data } = useQuery({ queryKey: ["submission", id], queryFn: () => api.getSubmission(id) });
+  if (!data) return <div className="h-40 animate-pulse bg-surface-2" />;
+  if (!data.page_urls?.length) return <p className="p-4 text-sm text-muted">Bu ishning rasmi bazada saqlanmagan</p>;
+  return <div className="max-h-96 overflow-auto">{data.page_urls.map((u) => <img key={u} src={u} alt="Daftar sahifasi" className="w-full" />)}</div>;
+}
 
 export default function ReviewPage() {
   const qc = useQueryClient();
@@ -115,7 +124,7 @@ export default function ReviewPage() {
                     <span className="text-sm text-muted">· {cur.homework_title} · {cur.problem_number}-misol</span>
                   </div>
                   <div className="mt-4 overflow-hidden rounded-[16px] border border-border">
-                    <CropSvg text={cur.ai_read} seed={cur.crop_seed} className="h-auto w-full" />
+                    {CLOUD ? <PagePhoto id={cur.submission_id} /> : <CropSvg text={cur.ai_read} seed={cur.crop_seed} className="h-auto w-full" />}
                   </div>
                   <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-[14px] bg-surface-2 p-3">

@@ -158,7 +158,7 @@ export const aiCheck = {
     kind: "test" | "control";
     title: string;
     class_name: string;
-    students: { id: string; name: string; files: Blob[] }[];
+    students: { id: string; name: string; files: Blob[]; key?: unknown }[];
     answer_key?: Record<string, string> | { problem_number: string; correct_answer: string }[];
     question_count?: number;
   }) => {
@@ -168,7 +168,7 @@ export const aiCheck = {
         kind: input.kind,
         title: input.title,
         class_name: input.class_name,
-        students: JSON.stringify(sts.map((s) => ({ id: s.id, name: s.name, files: s.files.length }))),
+        students: JSON.stringify(sts.map((s) => ({ id: s.id, name: s.name, files: s.files.length, key: s.key }))),
         answer_key: input.answer_key ? JSON.stringify(input.answer_key) : undefined,
         question_count: input.question_count ? String(input.question_count) : undefined,
       },

@@ -86,6 +86,11 @@ class TokenOut(BaseModel):
     created: bool
 
 
+def _new_user(full_name: str) -> dict:
+    return {"full_name": full_name, "role": None, "class_ids": [], "child_ids": [],
+            "avatar_color": secrets.choice(COLORS), "created_at": now()}
+
+
 def _sign_in(uid: str, full_name: str, extra: dict) -> TokenOut:
     ref = fb.db().collection("users").document(uid)
     snap = ref.get()
@@ -95,8 +100,7 @@ def _sign_in(uid: str, full_name: str, extra: dict) -> TokenOut:
             ref.update(extra)
         role, created = data.get("role"), False
     else:
-        ref.set({"full_name": full_name or "Foydalanuvchi", "role": None, "class_ids": [], "child_ids": [],
-                 "avatar_color": secrets.choice(COLORS), "created_at": now(), **extra})
+        ref.set({**_new_user(full_name or "Foydalanuvchi"), **extra})
         role, created = None, True
     log.info("cloud.sign_in uid=%s created=%s", uid, created)
     return TokenOut(token=fb.custom_token(uid, {"role": role} if role else None), uid=uid, role=role, created=created)
@@ -135,6 +139,24 @@ def auth_dev(body: DevIn) -> TokenOut:
         raise HTTPException(404, "Topilmadi")
     slug = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-") or "user"
     return _sign_in(f"dev:{slug}", body.name.strip(), {})
+
+
+class ProfileIn(BaseModel):
+    full_name: str | None = Field(default=None, max_length=60)
+
+
+@router.post("/me/profile")
+def open_profile(body: ProfileIn, c: Caller = Depends(caller)) -> dict:
+    """Email bilan kirgan foydalanuvchining profili; birinchi marta bo'lsa yaratiladi (rolsiz)."""
+    ref = fb.db().collection("users").document(c.uid)
+    snap = ref.get()
+    if snap.exists:
+        data = snap.to_dict()
+        return {"role": data.get("role"), "full_name": data.get("full_name", "")}
+    name = (body.full_name or "").strip() or "Foydalanuvchi"
+    ref.set(_new_user(name))
+    log.info("cloud.profile uid=%s created=True", c.uid)
+    return {"role": None, "full_name": name}
 
 
 class RoleIn(BaseModel):
@@ -182,7 +204,8 @@ def create_class(body: ClassIn, c: Caller = Depends(need("teacher"))) -> dict:
     for _ in range(10):
         jc = f"{prefix}-{code()}"
         try:
-            db.collection("joinCodes").document(jc).create({"class_id": ref.id})
+            db.collection("joinCodes").document(jc).create(
+                {"class_id": ref.id, "class_name": body.name.strip(), "teacher_name": me.get("full_name", "")})
             break
         except Exception:
             continue

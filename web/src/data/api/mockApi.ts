@@ -17,6 +17,8 @@ import type {
   TopicId,
   TutorSession,
   OmrTest,
+  Paper,
+  Student,
 } from "../types";
 import { classes, className, DAY, iso, madina, NOW, rng, studentById, students, teacher, parentUser } from "../mock/people";
 import { skills, topicName, topics, TOPIC_IDS } from "../mock/topics";
@@ -51,6 +53,18 @@ function persistOmrTests() {
   }
 }
 
+const PAPER_KEY = "smartcheck.mock.papers";
+const papers = {
+  all: (): Record<string, Paper> => {
+    try {
+      return JSON.parse(localStorage.getItem(PAPER_KEY) ?? "{}") as Record<string, Paper>;
+    } catch {
+      return {};
+    }
+  },
+  put: (v: Record<string, Paper>) => localStorage.setItem(PAPER_KEY, JSON.stringify(v)),
+};
+
 // ----- ichki holat (sessiya davomida) -----
 const state = {
   classes: [...classes],
@@ -63,6 +77,7 @@ const state = {
   scoreOverrides: new Map<string, number>(),
   newSubmissions: new Map<string, Submission>(),
   homeworks: [...homeworks],
+  merged: [] as { class_id: string; student: Student; into: string; cells: { homework_id: string; score: number | null; late: boolean }[] }[],
   omrTests: loadOmrTests() ?? [
     {
       id: "K7P2QX",
@@ -105,7 +120,7 @@ function jobProgress(job: BackgroundJob): BackgroundJob {
 }
 
 /** Lokal AI topshirigʻi -> ekrandagi BackgroundJob */
-function fromAiJob(j: AiJob): BackgroundJob {
+export function fromAiJob(j: AiJob): BackgroundJob {
   return { id: j.id, title: j.title, class_name: j.class_name, kind: j.kind, done: j.done, total: j.total, stage: j.stage, eta_minutes: j.eta_minutes, started_at: j.started_at, error: j.error };
 }
 
@@ -155,6 +170,7 @@ function classDetail(id: string): ClassDetail {
     students: list.map((s) => ({ ...s, last_submission_title: s.status === "inactive" ? null : lastTitle })),
     homeworks: [...hws].reverse(),
     gradebook: gradebook.filter((g) => list.some((s) => s.id === g.student_id)),
+    merged: state.merged.filter((m) => m.class_id === cls.id).map(({ student, into }) => ({ id: student.id, name: student.full_name, into })),
     heatmap: list.flatMap((s) => TOPIC_IDS.map((tp) => ({ student_id: s.id, topic_id: tp, value: s.mastery[tp] }))),
   };
 }
@@ -273,6 +289,42 @@ export const mockApi: Api = {
   replaceQuestion: (topicId, difficulty, exclude) => delay(pickQuestions(topicId, difficulty, 1, exclude)[0], 300, 500),
   sendIndividualTask: () => delay({ ok: true as const }, 700, 900),
   getClassStudents: (classId) => delay(students.filter((s) => s.class_id === classId)),
+  async addStudents(classId, names) {
+    names.forEach((full_name, i) => students.push({
+      id: `m_${Date.now()}${i}`, full_name, class_id: classId, avatar_color: "#7A6150", avg_score: 0, streak: 0, last_active: new Date().toISOString(), last_submission_title: null,
+      status: "inactive", trend: [], mastery: Object.fromEntries(TOPIC_IDS.map((tp) => [tp, 0])) as Record<TopicId, number>, missed_count: 0, xp: 0, manual: true,
+    }));
+    const c = state.classes.find((x) => x.id === classId);
+    if (c) c.student_count += names.length;
+    return delay(undefined, 200, 400);
+  },
+  async mergeStudents(classId, keep, drop) {
+    const i = students.findIndex((s) => s.id === drop);
+    if (i < 0) throw new Error("Oʻquvchi topilmadi");
+    // qolgan oʻquvchida yoʻq baholar koʻchiriladi
+    const cells = gradebook.filter((g) => g.student_id === keep && g.score == null).flatMap((g) => {
+      const from = gradebook.find((x) => x.student_id === drop && x.homework_id === g.homework_id && x.score != null);
+      if (!from) return [];
+      const was = { homework_id: g.homework_id, score: g.score, late: g.late };
+      Object.assign(g, { score: from.score, late: from.late, missing: false });
+      return [was];
+    });
+    const [student] = students.splice(i, 1);
+    state.merged.push({ class_id: classId, student, into: keep, cells });
+    const c = state.classes.find((x) => x.id === classId);
+    if (c) c.student_count -= 1;
+    return delay(undefined, 200, 400);
+  },
+  async splitStudent(classId, dropped) {
+    const m = state.merged.find((x) => x.student.id === dropped);
+    if (!m) return;
+    state.merged = state.merged.filter((x) => x !== m);
+    students.push(m.student);
+    for (const w of m.cells) Object.assign(gradebook.find((g) => g.student_id === m.into && g.homework_id === w.homework_id)!, { score: w.score, late: w.late, missing: true });
+    const c = state.classes.find((x) => x.id === classId);
+    if (c) c.student_count += 1;
+    return delay(undefined, 200, 400);
+  },
 
   async analyzeSource(files, topicId, instruction) {
     // haqiqiy sahifalar: lokal AI oʻqiydi, tenglama/hisoblarni kod yechadi
@@ -329,7 +381,7 @@ export const mockApi: Api = {
           kind: input.kind,
           title: input.title,
           class_name: cls?.name ?? className(input.class_id),
-          students: real.map(([id, files]) => ({ id, name: studentById(id)?.full_name ?? id, files })),
+          students: real.map(([id, files]) => ({ id, name: studentById(id)?.full_name ?? id, files, key: input.keys_by_student?.[id] })),
           answer_key: input.answer_key,
           question_count: input.question_count,
         }),
@@ -622,6 +674,20 @@ export const mockApi: Api = {
     state.omrTests = state.omrTests.filter((x) => x.id !== id);
     persistOmrTests();
     return delay(undefined, 100, 200);
+  },
+
+  async getPaper(id) {
+    const p = papers.all()[id];
+    if (!p) throw new Error("Test topilmadi");
+    return delay(p, 50, 150);
+  },
+  async savePaper(p) {
+    papers.put({ ...papers.all(), [p.id]: p });
+    return delay(p, 100, 200);
+  },
+  async deletePaper(id) {
+    const { [id]: _drop, ...rest } = papers.all();
+    papers.put(rest);
   },
 };
 

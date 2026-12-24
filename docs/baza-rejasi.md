@@ -86,6 +86,17 @@ Backend uchun `boto3` (S3-mos API) kerak bo'ladi — Apache-2.0 litsenziya, ruxs
 - **Xavfsizlik qoidalari** `firebase/firestore.rules` + testlar (`cd firebase && npm test`).
   Javob kaliti alohida hujjatda — o'quvchi ko'rmaydi.
 
+## Kirish (2026-12-25)
+
+- Sayt yopiq: birinchi sahifa va kirish/ro'yxatdan o'tishdan boshqa hamma sahifa `Gate` orqali o'tadi (`RoleLayouts.tsx`).
+- **Demo hisob**: bitta umumiy login, namunaviy ma'lumotlar, uch rol. Kodda faqat parol xeshi (`web/src/data/demo.ts`).
+- **Haqiqiy hisob**: email + parol (Firebase Auth), **serversiz**. Profil, rol, sinf, qo'shilish, ota-onani ulash va siqilgan
+  daftar rasmlari to'g'ridan-to'g'ri Firestore'ga yoziladi; hamma ruxsat `firebase/firestore.rules` da (testlar: `firebase/tests`).
+  R2 va Render kirish uchun kerak emas. Server faqat Telegram bilan kirish va AI tekshiruvchi (worker) uchun kerak.
+- Rasm Firestore'da 900 KB gacha; bepul 1 GB taxminan 4 000 sahifaga yetadi, keyin R2'ga o'tiladi.
+- `VITE_DATA=firebase` bo'lmasa ro'yxatdan o'tish "tez orada ochiladi" deb turadi.
+- Haqiqiy hisobda hali namuna ma'lumotdan: savollar bazasi, mashqlar, test blanklari, tekshiruv navbati.
+
 ### Lokal ishga tushirish (kalitsiz)
 
 ```
@@ -95,15 +106,13 @@ firebase/dev.sh api         # cloud API + worker, :8100
 firebase/dev.sh web         # sayt, http://localhost:5174
 ```
 
-### Haqiqiyga o'tish uchun kerak (siz)
+### Haqiqiyga o'tish
 
-1. Firebase loyihasi (Spark) → Firestore (eur3 yoki europe-west) → Authentication'ni yoqing.
-   Service account kalitini base64 qilib `FIREBASE_SERVICE_ACCOUNT_BASE64` ga (Render env).
-   `firebase deploy --only firestore` bilan qoidalar va indekslar yuklanadi.
-2. Cloudflare R2 bucket (`smartcheck-pages`), API token (faqat shu bucket, Object Read & Write),
-   CORS: sayt domenidan `PUT, GET`, sarlavha `Content-Type`. Lifecycle: `u/` → 120 kun.
-3. BotFather → `/setdomain` → sayt domeni (Telegram Login Widget uchun).
-4. Env nomlari: `backend/cloud.env.example`, `web/cloud.env.example`.
+1. Firebase loyihasi (Spark, bepul) → Firestore (eur3) → Authentication → Email/Password → web ilova.
+2. `firebase deploy --only firestore` (qoidalar va indekslar). **Qoidalarsiz saytni yoqmang.**
+3. Web config `web/.env` ga (maxfiy emas), `VITE_DATA=firebase`.
+4. Authentication → Settings → Authorized domains: sayt domeni.
+5. Keyinroq, AI avtomatik tekshirishi uchun: service account kaliti faqat worker kompyuterida (`backend/cloud.env.example`).
 
 ## Bosqichlar
 

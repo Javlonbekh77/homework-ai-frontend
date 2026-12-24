@@ -6,11 +6,13 @@ import { App } from "./app/App";
 import { aiApiBase } from "./data/api/labOmr";
 import "./data/api/aiEndpoint"; // oʻqituvchi kompyuteridagi AI manzilini avtomatik topadi
 import { startSession } from "./data/cloud/session";
+import { initSync } from "./app/sync";
 
 // ?ai=https://… havolasi qaysi sahifada ochilmasin, darhol eslab qolinadi (nazorat ishi uchun lokal AI)
 aiApiBase();
 // bulut rejimi (VITE_DATA=firebase): Firebase kirish holatini kuzatish
 startSession();
+initSync();
 
 // ochilish ekrani: ilova chizilgach, kamida ~1.1 s koʻrinib, yumshoq yoʻqoladi
 function hideSplash() {

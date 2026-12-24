@@ -27,6 +27,8 @@ export default function StudentProfilePage() {
   const { data, isLoading, isError, refetch } = useStudentProfile(id);
   const topicName = useTopicName();
   const [taskTopic, setTaskTopic] = useState<TopicId | null>(null);
+  // Tor ekranda mavzu nomlari sigʻishi uchun radar kichikroq chiziladi
+  const narrow = window.matchMedia("(max-width: 479px)").matches;
   const [subId, setSubId] = useState<string | null>(null);
 
   if (isLoading) return <SkeletonPage />;
@@ -72,7 +74,7 @@ export default function StudentProfilePage() {
           <SectionTitle title={s.radarTitle} />
           <div className="h-[320px]" role="img" aria-label={radar.map((r) => `${r.topic}: ${r.student}%`).join(", ")}>
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={radar} outerRadius="72%">
+              <RadarChart data={radar} outerRadius={narrow ? "54%" : "72%"}>
                 <PolarGrid stroke="var(--border)" />
                 <PolarAngleAxis dataKey="topic" tick={{ fill: "var(--text)", fontSize: 12, fontWeight: 500 }} />
                 <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
